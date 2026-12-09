@@ -1,0 +1,10 @@
+.git
+.env
+.local
+output
+tmp
+target
+web/node_modules
+web/dist
+*.pem
+*.key

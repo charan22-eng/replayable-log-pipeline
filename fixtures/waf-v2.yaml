@@ -1,0 +1,16 @@
+id: waf
+version: 2.0.0
+vendor: Synthetic
+product: Edge WAF
+decoder: json
+variants:
+  - name: waf-access
+    class: http
+    activity: 0
+    time: [timestamp]
+    fields:
+      - {from: [client_ip, remote_ip], to: src_endpoint.ip, transform: ip, required: true}
+      - {from: [destination.ip], to: dst_endpoint.ip, transform: ip, required: true}
+      - {from: [action], to: disposition_id, transform: disposition, required: true}
+      - {from: [http.method], to: http_request.http_method}
+      - {from: [http.status], to: http_response.code, transform: http_code}

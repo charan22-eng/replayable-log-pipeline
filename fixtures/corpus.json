@@ -1,0 +1,267 @@
+[
+  {
+    "source": {
+      "id": "cisco-edge",
+      "label": "Cisco ASA edge",
+      "vendor": "Cisco",
+      "pack": "cisco-asa",
+      "timezone": "UTC"
+    },
+    "raw": "<164>Dec  9 23:58:49 edge01 %ASA-4-106023: Deny tcp src outside:192.0.2.24/49152 dst inside:198.51.100.6/443 by access-group \"demo-edge\"",
+    "status": "normalized",
+    "class_uid": 4001
+  },
+  {
+    "source": {
+      "id": "cisco-edge",
+      "label": "Cisco ASA edge",
+      "vendor": "Cisco",
+      "pack": "cisco-asa",
+      "timezone": "UTC"
+    },
+    "raw": "%ASA-6-302013: Built outbound TCP connection 24 for outside:192.0.2.24/49152 (192.0.2.24/49152) to inside:198.51.100.6/443 (198.51.100.6/443)",
+    "status": "normalized",
+    "class_uid": 4001
+  },
+  {
+    "source": {
+      "id": "cisco-edge",
+      "label": "Cisco ASA edge",
+      "vendor": "Cisco",
+      "pack": "cisco-asa",
+      "timezone": "UTC"
+    },
+    "raw": "%ASA-6-113004: AAA user authentication Successful : server = 198.51.100.8 : user = rhea",
+    "status": "normalized",
+    "class_uid": 3002
+  },
+  {
+    "source": {
+      "id": "cisco-edge",
+      "label": "Cisco ASA edge",
+      "vendor": "Cisco",
+      "pack": "cisco-asa",
+      "timezone": "UTC"
+    },
+    "raw": "%ASA-6-113005: AAA user authentication Rejected : reason = Invalid user : server = 198.51.100.8 : user = rhea : user IP = 192.0.2.24",
+    "status": "normalized",
+    "class_uid": 3002
+  },
+  {
+    "source": {
+      "id": "cisco-edge",
+      "label": "Cisco ASA edge",
+      "vendor": "Cisco",
+      "pack": "cisco-asa",
+      "timezone": "UTC"
+    },
+    "raw": "%ASA-6-113005: AAA user authorization Rejected : reason = Policy : server = 198.51.100.8 : user = rhea",
+    "status": "quarantined",
+    "class_uid": null
+  },
+  {
+    "source": {
+      "id": "fortigate-branch",
+      "label": "FortiGate branch",
+      "vendor": "Fortinet",
+      "pack": "fortigate",
+      "timezone": "UTC"
+    },
+    "raw": "<134>1 2026-12-09T23:59:00Z branch fortigate - TRAFFIC [meta@32473 note=\"demo\"] type=traffic subtype=forward level=notice eventtime=1796860740000000000 srcip=192.0.2.24 dstip=198.51.100.6 srcport=49152 dstport=443 action=deny sentbyte=339 rcvdbyte=221",
+    "status": "normalized",
+    "class_uid": 4001
+  },
+  {
+    "source": {
+      "id": "panos-dmz",
+      "label": "PAN-OS DMZ",
+      "vendor": "Palo Alto Networks",
+      "pack": "panos",
+      "timezone": "UTC"
+    },
+    "raw": "1,2026/12/09 23:59:00,SYNTHETIC-PAN,TRAFFIC,end,,2026/12/09 23:58:59,192.0.2.24,198.51.100.6,,,\"DMZ policy, reviewed\",,,,,,,,,,,,,49152,443,,,,tcp,deny,1240,840,400,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
+    "status": "normalized",
+    "class_uid": 4001
+  },
+  {
+    "source": {
+      "id": "suricata-sensor",
+      "label": "Suricata sensor",
+      "vendor": "OISF",
+      "pack": "suricata",
+      "timezone": "UTC"
+    },
+    "raw": "{\"timestamp\":\"2026-12-09T23:59:00.506000+0000\",\"event_type\":\"flow\",\"src_ip\":\"192.0.2.24\",\"dest_ip\":\"198.51.100.6\",\"src_port\":49152,\"dest_port\":443,\"proto\":\"TCP\",\"flow\":{\"bytes_toserver\":840,\"bytes_toclient\":400}}",
+    "status": "normalized",
+    "class_uid": 4001
+  },
+  {
+    "source": {
+      "id": "suricata-sensor",
+      "label": "Suricata sensor",
+      "vendor": "OISF",
+      "pack": "suricata",
+      "timezone": "UTC"
+    },
+    "raw": "{\"timestamp\":\"2026-12-09T23:59:00Z\",\"event_type\":\"dns\",\"src_ip\":\"2001:db8::24\",\"dest_ip\":\"2001:db8::53\",\"dns\":{\"version\":3,\"type\":\"request\",\"queries\":[{\"rrname\":\"docs.example\",\"rrtype\":\"AAAA\"}]}}",
+    "status": "normalized",
+    "class_uid": 4003
+  },
+  {
+    "source": {
+      "id": "suricata-sensor",
+      "label": "Suricata sensor",
+      "vendor": "OISF",
+      "pack": "suricata",
+      "timezone": "UTC"
+    },
+    "raw": "{\"timestamp\":\"2026-12-09T23:59:01Z\",\"event_type\":\"dns\",\"src_ip\":\"2001:db8::53\",\"dest_ip\":\"2001:db8::24\",\"dns\":{\"version\":3,\"type\":\"response\",\"queries\":[{\"rrname\":\"docs.example\",\"rrtype\":\"AAAA\"}]}}",
+    "status": "normalized",
+    "class_uid": 4003
+  },
+  {
+    "source": {
+      "id": "suricata-sensor",
+      "label": "Suricata sensor",
+      "vendor": "OISF",
+      "pack": "suricata",
+      "timezone": "UTC"
+    },
+    "raw": "{\"event_type\":\"http\",\"src_ip\":\"192.0.2.24\",\"dest_ip\":\"198.51.100.6\",\"http\":{\"hostname\":\"docs.example\",\"url\":\"/portal\",\"http_method\":\"GET\",\"status\":200}}",
+    "status": "normalized",
+    "class_uid": 4002
+  },
+  {
+    "source": {
+      "id": "suricata-sensor",
+      "label": "Suricata sensor",
+      "vendor": "OISF",
+      "pack": "suricata",
+      "timezone": "UTC"
+    },
+    "raw": "{\"event_type\":\"alert\",\"src_ip\":\"192.0.2.24\",\"dest_ip\":\"198.51.100.6\",\"alert\":{\"signature_id\":1000051,\"signature\":\"Synthetic policy observation\",\"action\":\"allowed\"}}",
+    "status": "normalized",
+    "class_uid": 2004
+  },
+  {
+    "source": {
+      "id": "cef-relay",
+      "label": "CEF relay",
+      "vendor": "Synthetic",
+      "pack": "cef",
+      "timezone": "UTC"
+    },
+    "raw": "<134>1 - rel01 edge - - - CEF:0|Example|Gateway|1.0|42|Policy\\|decision|5|src=192.0.2.24 dst=198.51.100.6 spt=49152 dpt=443 act=blocked msg=Policy a\\=b",
+    "status": "normalized",
+    "class_uid": 4001
+  },
+  {
+    "source": {
+      "id": "leef-gateway",
+      "label": "LEEF gateway",
+      "vendor": "Synthetic",
+      "pack": "leef",
+      "timezone": "UTC"
+    },
+    "raw": "LEEF:1.0|Example|Edge|1.0|42|src=192.0.2.24\tdst=198.51.100.6\tact=deny",
+    "status": "normalized",
+    "class_uid": 4001
+  },
+  {
+    "source": {
+      "id": "leef-gateway",
+      "label": "LEEF gateway",
+      "vendor": "Synthetic",
+      "pack": "leef",
+      "timezone": "UTC"
+    },
+    "raw": "LEEF:2.0|Example|Edge|1.0|43|x5E|src=2001:db8::24^dst=2001:db8::6^act=allow",
+    "status": "normalized",
+    "class_uid": 4001
+  },
+  {
+    "source": {
+      "id": "edge-waf",
+      "label": "Edge WAF",
+      "vendor": "Synthetic",
+      "pack": "waf",
+      "timezone": "UTC"
+    },
+    "raw": "{\"timestamp\":\"2026-12-09T23:59:00Z\",\"client_ip\":\"192.0.2.24\",\"destination\":{\"ip\":\"198.51.100.6\"},\"action\":\"allow\",\"http\":{\"method\":\"GET\",\"status\":200}}",
+    "status": "normalized",
+    "class_uid": 4002
+  },
+  {
+    "source": {
+      "id": "edge-waf",
+      "label": "Edge WAF",
+      "vendor": "Synthetic",
+      "pack": "waf",
+      "timezone": "UTC"
+    },
+    "raw": "{\"timestamp\":\"2026-12-09T23:59:00Z\",\"remote_ip\":\"192.0.2.24\",\"destination\":{\"ip\":\"198.51.100.6\"},\"action\":\"deny\",\"http\":{\"method\":\"GET\",\"status\":403}}",
+    "status": "quarantined",
+    "class_uid": null,
+    "drift": true
+  },
+  {
+    "source": {
+      "id": "vpn-xml",
+      "label": "VPN gateway",
+      "vendor": "Synthetic",
+      "pack": "vpn-xml",
+      "timezone": "UTC"
+    },
+    "raw": "<login><timestamp>2026-12-09T23:59:00Z</timestamp><user>rhea</user><address>2001:db8::24</address><outcome>success</outcome></login>",
+    "status": "normalized",
+    "class_uid": 3002
+  },
+  {
+    "source": {
+      "id": "legacy-firewall",
+      "label": "Workshop firewall",
+      "vendor": "Synthetic",
+      "pack": "custom",
+      "timezone": "UTC"
+    },
+    "raw": "EDGE! 192.0.2.24 -> 198.51.100.6 allow",
+    "status": "normalized",
+    "class_uid": 4001
+  },
+  {
+    "source": {
+      "id": "csv-gateway",
+      "label": "CSV gateway",
+      "vendor": "Synthetic",
+      "pack": "csv-reference",
+      "timezone": "UTC"
+    },
+    "raw": "192.0.2.24,198.51.100.6,deny,\"rule line one,\nline two\"",
+    "status": "normalized",
+    "class_uid": 4001
+  },
+  {
+    "source": {
+      "id": "unclassified",
+      "label": "Unclassified feed",
+      "vendor": "Synthetic",
+      "pack": null,
+      "timezone": "UTC"
+    },
+    "raw": "{\"device\":\"opaque\",\"sequence\":11}",
+    "status": "quarantined",
+    "class_uid": null
+  },
+  {
+    "source": {
+      "id": "unclassified",
+      "label": "Unclassified feed",
+      "vendor": "Synthetic",
+      "pack": null,
+      "timezone": "UTC"
+    },
+    "base64": "/wANCg==",
+    "status": "quarantined",
+    "class_uid": null
+  }
+]

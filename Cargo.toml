@@ -1,0 +1,61 @@
+[workspace]
+members = ["."]
+resolver = "3"
+
+[package]
+name = "ulpf"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "Apache-2.0"
+description = "Lossless perimeter event capture, normalization, and replay"
+
+[dependencies]
+anyhow = "1"
+arrow-array = "57"
+arrow-schema = "57"
+axum = "0.8"
+base64 = "0.22"
+bytes = "1"
+chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = "0.10"
+clap = { version = "4", features = ["derive", "env"] }
+csv = "1"
+ed25519-dalek = "2"
+fs2 = "0.4"
+futures-util = "0.3"
+hex = "0.4"
+jsonschema = { version = "0.33", default-features = false }
+object_store = { version = "0.12", features = ["aws"] }
+parquet = { version = "57", default-features = false, features = ["arrow", "zstd"] }
+quick-xml = "0.38"
+rdkafka = { version = "0.38", features = ["cmake-build", "ssl", "zstd"] }
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+rmp-serde = "1"
+rustls-pemfile = "2"
+serde = { version = "1", features = ["derive"] }
+serde_bytes = "0.11"
+serde_json = "1"
+serde_yaml = "0.9"
+sha2 = "0.10"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "postgres", "macros", "migrate", "json", "uuid", "chrono"] }
+subtle = "2"
+tempfile = "3"
+tokio = { version = "1", features = ["full"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+tokio-util = { version = "0.7", features = ["io"] }
+tower-http = { version = "0.6", features = ["fs", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+zstd = "0.13"
+
+[build-dependencies]
+sha2 = "0.10"
+
+[profile.release]
+strip = true
+
+[profile.dev]
+debug = 0

@@ -1,0 +1,11 @@
+Perimeter devices describe similar activity in incompatible formats. Replayable Log Pipeline preserves the original capture and gives investigators a common way to search and review it.
+
+We load synthetic events from Cisco, Palo Alto, Fortinet, Suricata, and other feeds. Kafka admits each complete frame. Archive workers verify its original bytes. The event explorer can now find blocked connections from the same endpoint across vendors.
+
+Open one event. Every mapped field shows the input path and the transformation that produced it. The original message can be downloaded byte for byte. A signed evidence bundle binds that payload to its capture ID, source, and hash.
+
+The sample web firewall starts sending remote IP in place of client IP. Its parser marks those captures for review. In the workbench, we validate a candidate that accepts both fields. We then compare both parser releases on the same archived records. The replay shows the recovered endpoint while keeping the original capture ID and hash.
+
+We publish the reviewed result as a dataset. OpenSearch supports interactive investigation, and DuckDB reads the committed Parquet output. The recorded benchmark distinguishes offered traffic, archived captures, and search visibility. The capacity model gives a separate target for larger deployments.
+
+The GitHub release includes the source, the setup guide, the evaluation files, and the signed offline deployment bundle.

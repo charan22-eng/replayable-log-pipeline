@@ -1,0 +1,1188 @@
+{
+  "authentication": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "anyOf": [
+          {
+            "required": [
+              "service"
+            ]
+          },
+          {
+            "required": [
+              "dst_endpoint"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "activity_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          99
+        ],
+        "type": "integer"
+      },
+      "category_uid": {
+        "const": 3
+      },
+      "class_uid": {
+        "const": 3002
+      },
+      "dst_endpoint": {
+        "properties": {
+          "ip": {
+            "anyOf": [
+              {
+                "format": "ipv4"
+              },
+              {
+                "format": "ipv6"
+              }
+            ],
+            "type": "string"
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip"
+        ],
+        "type": "object"
+      },
+      "http_request": {
+        "properties": {
+          "http_method": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "url": {
+            "properties": {
+              "hostname": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              },
+              "path": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "http_response": {
+        "properties": {
+          "code": {
+            "maximum": 599,
+            "minimum": 100,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "metadata": {
+        "properties": {
+          "logged_time": {
+            "type": "integer"
+          },
+          "product": {
+            "properties": {
+              "name": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              },
+              "vendor_name": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "vendor_name"
+            ],
+            "type": "object"
+          },
+          "profiles": {
+            "items": {
+              "const": "security_control"
+            },
+            "type": "array"
+          },
+          "uid": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "version": {
+            "const": "1.9.0"
+          }
+        },
+        "required": [
+          "uid",
+          "version",
+          "product"
+        ],
+        "type": "object"
+      },
+      "service": {
+        "properties": {
+          "name": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "uid": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "severity_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          99
+        ],
+        "type": "integer"
+      },
+      "src_endpoint": {
+        "properties": {
+          "ip": {
+            "anyOf": [
+              {
+                "format": "ipv4"
+              },
+              {
+                "format": "ipv6"
+              }
+            ],
+            "type": "string"
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip"
+        ],
+        "type": "object"
+      },
+      "status_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          99
+        ],
+        "type": "integer"
+      },
+      "time": {
+        "type": "integer"
+      },
+      "type_uid": {
+        "type": "integer"
+      },
+      "user": {
+        "anyOf": [
+          {
+            "required": [
+              "name"
+            ]
+          },
+          {
+            "required": [
+              "uid"
+            ]
+          }
+        ],
+        "properties": {
+          "name": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "uid": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "required": [
+      "activity_id",
+      "category_uid",
+      "class_uid",
+      "metadata",
+      "severity_id",
+      "time",
+      "type_uid",
+      "user"
+    ],
+    "type": "object"
+  },
+  "dns": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "anyOf": [
+          {
+            "required": [
+              "src_endpoint"
+            ]
+          },
+          {
+            "required": [
+              "dst_endpoint"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "activity_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          6,
+          99
+        ],
+        "type": "integer"
+      },
+      "category_uid": {
+        "const": 4
+      },
+      "class_uid": {
+        "const": 4003
+      },
+      "connection_info": {
+        "properties": {
+          "protocol_name": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "protocol_num": {
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "dst_endpoint": {
+        "properties": {
+          "ip": {
+            "anyOf": [
+              {
+                "format": "ipv4"
+              },
+              {
+                "format": "ipv6"
+              }
+            ],
+            "type": "string"
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip"
+        ],
+        "type": "object"
+      },
+      "metadata": {
+        "properties": {
+          "logged_time": {
+            "type": "integer"
+          },
+          "product": {
+            "properties": {
+              "name": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              },
+              "vendor_name": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "vendor_name"
+            ],
+            "type": "object"
+          },
+          "profiles": {
+            "items": {
+              "const": "security_control"
+            },
+            "type": "array"
+          },
+          "uid": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "version": {
+            "const": "1.9.0"
+          }
+        },
+        "required": [
+          "uid",
+          "version",
+          "product"
+        ],
+        "type": "object"
+      },
+      "query": {
+        "properties": {
+          "hostname": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "hostname"
+        ],
+        "type": "object"
+      },
+      "rcode": {
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "severity_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          99
+        ],
+        "type": "integer"
+      },
+      "src_endpoint": {
+        "properties": {
+          "ip": {
+            "anyOf": [
+              {
+                "format": "ipv4"
+              },
+              {
+                "format": "ipv6"
+              }
+            ],
+            "type": "string"
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip"
+        ],
+        "type": "object"
+      },
+      "status_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          99
+        ],
+        "type": "integer"
+      },
+      "time": {
+        "type": "integer"
+      },
+      "traffic": {
+        "properties": {
+          "bytes": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "bytes_in": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "bytes_out": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "type_uid": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "activity_id",
+      "category_uid",
+      "class_uid",
+      "metadata",
+      "severity_id",
+      "time",
+      "type_uid"
+    ],
+    "type": "object"
+  },
+  "finding": {
+    "additionalProperties": false,
+    "properties": {
+      "activity_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          99
+        ],
+        "type": "integer"
+      },
+      "category_uid": {
+        "const": 2
+      },
+      "class_uid": {
+        "const": 2004
+      },
+      "finding_info": {
+        "properties": {
+          "title": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "uid": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "uid"
+        ],
+        "type": "object"
+      },
+      "metadata": {
+        "properties": {
+          "logged_time": {
+            "type": "integer"
+          },
+          "product": {
+            "properties": {
+              "name": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              },
+              "vendor_name": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "vendor_name"
+            ],
+            "type": "object"
+          },
+          "profiles": {
+            "items": {
+              "const": "security_control"
+            },
+            "type": "array"
+          },
+          "uid": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "version": {
+            "const": "1.9.0"
+          }
+        },
+        "required": [
+          "uid",
+          "version",
+          "product"
+        ],
+        "type": "object"
+      },
+      "severity_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          99
+        ],
+        "type": "integer"
+      },
+      "status_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          99
+        ],
+        "type": "integer"
+      },
+      "time": {
+        "type": "integer"
+      },
+      "type_uid": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "activity_id",
+      "category_uid",
+      "class_uid",
+      "finding_info",
+      "metadata",
+      "severity_id",
+      "time",
+      "type_uid"
+    ],
+    "type": "object"
+  },
+  "http": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "anyOf": [
+          {
+            "required": [
+              "src_endpoint"
+            ]
+          },
+          {
+            "required": [
+              "dst_endpoint"
+            ]
+          }
+        ]
+      },
+      {
+        "anyOf": [
+          {
+            "required": [
+              "http_request"
+            ]
+          },
+          {
+            "required": [
+              "http_response"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "activity_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          99
+        ],
+        "type": "integer"
+      },
+      "category_uid": {
+        "const": 4
+      },
+      "class_uid": {
+        "const": 4002
+      },
+      "connection_info": {
+        "properties": {
+          "protocol_name": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "protocol_num": {
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "disposition_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          99
+        ],
+        "type": "integer"
+      },
+      "dst_endpoint": {
+        "properties": {
+          "ip": {
+            "anyOf": [
+              {
+                "format": "ipv4"
+              },
+              {
+                "format": "ipv6"
+              }
+            ],
+            "type": "string"
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip"
+        ],
+        "type": "object"
+      },
+      "http_request": {
+        "properties": {
+          "http_method": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "url": {
+            "properties": {
+              "hostname": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              },
+              "path": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "http_response": {
+        "properties": {
+          "code": {
+            "maximum": 599,
+            "minimum": 100,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "metadata": {
+        "properties": {
+          "logged_time": {
+            "type": "integer"
+          },
+          "product": {
+            "properties": {
+              "name": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              },
+              "vendor_name": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "vendor_name"
+            ],
+            "type": "object"
+          },
+          "profiles": {
+            "items": {
+              "const": "security_control"
+            },
+            "type": "array"
+          },
+          "uid": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "version": {
+            "const": "1.9.0"
+          }
+        },
+        "required": [
+          "uid",
+          "version",
+          "product"
+        ],
+        "type": "object"
+      },
+      "severity_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          99
+        ],
+        "type": "integer"
+      },
+      "src_endpoint": {
+        "properties": {
+          "ip": {
+            "anyOf": [
+              {
+                "format": "ipv4"
+              },
+              {
+                "format": "ipv6"
+              }
+            ],
+            "type": "string"
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip"
+        ],
+        "type": "object"
+      },
+      "status_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          99
+        ],
+        "type": "integer"
+      },
+      "time": {
+        "type": "integer"
+      },
+      "traffic": {
+        "properties": {
+          "bytes": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "bytes_in": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "bytes_out": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "type_uid": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "activity_id",
+      "category_uid",
+      "class_uid",
+      "metadata",
+      "severity_id",
+      "time",
+      "type_uid"
+    ],
+    "type": "object"
+  },
+  "network": {
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "anyOf": [
+          {
+            "required": [
+              "src_endpoint"
+            ]
+          },
+          {
+            "required": [
+              "dst_endpoint"
+            ]
+          }
+        ]
+      }
+    ],
+    "properties": {
+      "activity_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          99
+        ],
+        "type": "integer"
+      },
+      "category_uid": {
+        "const": 4
+      },
+      "class_uid": {
+        "const": 4001
+      },
+      "connection_info": {
+        "properties": {
+          "protocol_name": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "protocol_num": {
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "disposition_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          99
+        ],
+        "type": "integer"
+      },
+      "dst_endpoint": {
+        "properties": {
+          "ip": {
+            "anyOf": [
+              {
+                "format": "ipv4"
+              },
+              {
+                "format": "ipv6"
+              }
+            ],
+            "type": "string"
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip"
+        ],
+        "type": "object"
+      },
+      "metadata": {
+        "properties": {
+          "logged_time": {
+            "type": "integer"
+          },
+          "product": {
+            "properties": {
+              "name": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              },
+              "vendor_name": {
+                "maxLength": 4096,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "vendor_name"
+            ],
+            "type": "object"
+          },
+          "profiles": {
+            "items": {
+              "const": "security_control"
+            },
+            "type": "array"
+          },
+          "uid": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "version": {
+            "const": "1.9.0"
+          }
+        },
+        "required": [
+          "uid",
+          "version",
+          "product"
+        ],
+        "type": "object"
+      },
+      "severity_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          99
+        ],
+        "type": "integer"
+      },
+      "src_endpoint": {
+        "properties": {
+          "ip": {
+            "anyOf": [
+              {
+                "format": "ipv4"
+              },
+              {
+                "format": "ipv6"
+              }
+            ],
+            "type": "string"
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ip"
+        ],
+        "type": "object"
+      },
+      "status_id": {
+        "enum": [
+          0,
+          1,
+          2,
+          99
+        ],
+        "type": "integer"
+      },
+      "time": {
+        "type": "integer"
+      },
+      "traffic": {
+        "properties": {
+          "bytes": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "bytes_in": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "bytes_out": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "type_uid": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "activity_id",
+      "category_uid",
+      "class_uid",
+      "metadata",
+      "severity_id",
+      "time",
+      "type_uid"
+    ],
+    "type": "object"
+  }
+}

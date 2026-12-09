@@ -1,0 +1,369 @@
+- id: cisco-asa
+  version: 1.0.0
+  vendor: Cisco
+  product: Secure Firewall ASA
+  decoder: text
+  prefix: '%ASA-'
+  variants:
+    - name: acl-deny
+      pattern: '^%ASA-(?<level>[0-7])-106023: Deny (?<protocol>[A-Za-z0-9]+) src \S+?:(?<src>[^/ ]+)/(?<spt>[0-9]+) dst \S+?:(?<dst>[^/ ]+)/(?<dpt>[0-9]+)'
+      class: network
+      activity: 5
+      constants: {disposition_id: 2}
+      fields: &cisco-network
+        - {from: [src], to: src_endpoint.ip, transform: ip, required: true}
+        - {from: [dst], to: dst_endpoint.ip, transform: ip, required: true}
+        - {from: [spt], to: src_endpoint.port, transform: port}
+        - {from: [dpt], to: dst_endpoint.port, transform: port}
+        - {from: [protocol], to: connection_info.protocol_name}
+        - {from: [level], to: severity_id, transform: syslog_severity}
+    - name: connection-built
+      pattern: '^%ASA-(?<level>[0-7])-302013: Built (?:inbound|outbound)(?: Probe)? (?<protocol>TCP) connection [0-9]+ for \S+?:(?<src>[^/ ]+)/(?<spt>[0-9]+) \([^)]*\)(?: \([^)]*\))? to \S+?:(?<dst>[^/ ]+)/(?<dpt>[0-9]+)'
+      class: network
+      activity: 1
+      fields: *cisco-network
+    - name: aaa-authenticated
+      pattern: '^%ASA-(?<level>[0-7])-113004: AAA user authentication Successful\s*:\s*server = [^ ]+\s*:\s*user =(?<user>[^:]+)'
+      class: authentication
+      activity: 1
+      constants: {status_id: 1, service.name: AAA}
+      fields: &cisco-auth
+        - {from: [user], to: user.name, required: true}
+        - {from: [level], to: severity_id, transform: syslog_severity}
+    - name: aaa-auth-rejected
+      pattern: '^%ASA-(?<level>[0-7])-113005: AAA user authentication Rejected\s*:\s*reason = .*?\s*:\s*server = [^ ]+\s*:\s*user =(?<user>[^:]+)'
+      class: authentication
+      activity: 1
+      constants: {status_id: 2, service.name: AAA}
+      fields: *cisco-auth
+
+- id: fortigate
+  version: 1.0.0
+  vendor: Fortinet
+  product: FortiGate
+  decoder: kv
+  variants:
+    - name: forward-traffic
+      when: {type: traffic, subtype: forward}
+      class: network
+      activity: 6
+      time: [eventtime]
+      fields:
+        - {from: [srcip], to: src_endpoint.ip, transform: ip, required: true}
+        - {from: [dstip], to: dst_endpoint.ip, transform: ip, required: true}
+        - {from: [srcport], to: src_endpoint.port, transform: port}
+        - {from: [dstport], to: dst_endpoint.port, transform: port}
+        - {from: [utmaction, action], to: disposition_id, transform: disposition}
+        - {from: [level], to: severity_id, transform: severity}
+        - {from: [sentbyte], to: traffic.bytes_out, transform: uint}
+        - {from: [rcvdbyte], to: traffic.bytes_in, transform: uint}
+
+- id: panos
+  version: 1.0.0
+  vendor: Palo Alto Networks
+  product: PAN-OS
+  decoder: csv
+  # 130-field NGFW Traffic layout from the linked PAN-OS field snapshot.
+  columns:
+    - 0_future_use
+    - 1_receive_time
+    - 2_serial_number
+    - 3_type
+    - 4_threat_content_type
+    - 5_future_use
+    - 6_generated_time
+    - 7_source_address
+    - 8_destination_address
+    - 9_nat_source_ip
+    - 10_nat_destination_ip
+    - 11_rule_name
+    - 12_source_user
+    - 13_destination_user
+    - 14_application
+    - 15_virtual_system
+    - 16_source_zone
+    - 17_destination_zone
+    - 18_inbound_interface
+    - 19_outbound_interface
+    - 20_log_action
+    - 21_future_use
+    - 22_session_id
+    - 23_repeat_count
+    - 24_source_port
+    - 25_destination_port
+    - 26_nat_source_port
+    - 27_nat_destination_port
+    - 28_flags
+    - 29_protocol
+    - 30_action
+    - 31_bytes
+    - 32_bytes_sent
+    - 33_bytes_received
+    - 34_packets
+    - 35_start_time
+    - 36_elapsed_time
+    - 37_category
+    - 38_future_use
+    - 39_sequence_number
+    - 40_action_flags
+    - 41_source_country
+    - 42_destination_country
+    - 43_future_use
+    - 44_packets_sent
+    - 45_packets_received
+    - 46_session_end_reason
+    - 47_device_group_hierarchy_level_1
+    - 48_device_group_hierarchy_level_2
+    - 49_device_group_hierarchy_level_3
+    - 50_device_group_hierarchy_level_4
+    - 51_virtual_system_name
+    - 52_device_name
+    - 53_action_source
+    - 54_source_vm_uuid
+    - 55_destination_vm_uuid
+    - 56_tunnel_id_imsi
+    - 57_monitor_tag_imei
+    - 58_parent_session_id
+    - 59_parent_start_time
+    - 60_tunnel_type
+    - 61_sctp_association_id
+    - 62_sctp_chunks
+    - 63_sctp_chunks_sent
+    - 64_sctp_chunks_received
+    - 65_rule_uuid
+    - 66_http_2_connection
+    - 67_app_flap_count
+    - 68_policy_id
+    - 69_link_switches
+    - 70_sd_wan_cluster
+    - 71_sd_wan_device_type
+    - 72_sd_wan_cluster_type
+    - 73_sd_wan_site
+    - 74_dynamic_user_group_name
+    - 75_xff_address
+    - 76_source_device_category
+    - 77_source_device_profile
+    - 78_source_device_model
+    - 79_source_device_vendor
+    - 80_source_device_os_family
+    - 81_source_device_os_version
+    - 82_source_hostname
+    - 83_source_mac_address
+    - 84_destination_device_category
+    - 85_destination_device_profile
+    - 86_destination_device_model
+    - 87_destination_device_vendor
+    - 88_destination_device_os_family
+    - 89_destination_device_os_version
+    - 90_destination_hostname
+    - 91_destination_mac_address
+    - 92_container_id
+    - 93_pod_namespace
+    - 94_pod_name
+    - 95_source_external_dynamic_list
+    - 96_destination_external_dynamic_list
+    - 97_host_id
+    - 98_serial_number
+    - 99_source_dynamic_address_group
+    - 100_destination_dynamic_address_group
+    - 101_session_owner
+    - 102_high_resolution_timestamp
+    - 103_a_slice_service_type
+    - 104_a_slice_differentiator
+    - 105_application_subcategory
+    - 106_application_category
+    - 107_application_technology
+    - 108_application_risk
+    - 109_application_characteristic
+    - 110_application_container
+    - 111_tunneled_application
+    - 112_application_saas
+    - 113_application_sanctioned_state
+    - 114_offloaded
+    - 115_flow_type
+    - 116_cluster_name
+    - 117_ai_traffic
+    - 118_ai_forward_error
+    - 119_k8s_cluster_id
+    - 120_tcp_rtt_c2s
+    - 121_tcp_rtt_s2c
+    - 122_total_n_ooseq_c2s
+    - 123_total_n_ooseq_s2c
+    - 124_tcp_retransit_cnt_c2s
+    - 125_tcp_retransit_cnt_s2c
+    - 126_tcp_zero_window_cnt_c2s
+    - 127_tcp_zero_window_cnt_s2c
+    - 128_source_adv_devid
+    - 129_destination_adv_devid
+  variants:
+    - name: traffic-verified-layout
+      when: {3_type: TRAFFIC, 4_threat_content_type: end}
+      class: network
+      activity: 6
+      time: [6_generated_time]
+      fields:
+        - {from: [7_source_address], to: src_endpoint.ip, transform: ip, required: true}
+        - {from: [8_destination_address], to: dst_endpoint.ip, transform: ip, required: true}
+        - {from: [24_source_port], to: src_endpoint.port, transform: port}
+        - {from: [25_destination_port], to: dst_endpoint.port, transform: port}
+        - {from: [29_protocol], to: connection_info.protocol_name}
+        - {from: [30_action], to: disposition_id, transform: disposition}
+        - {from: [31_bytes], to: traffic.bytes, transform: uint}
+        - {from: [32_bytes_sent], to: traffic.bytes_out, transform: uint}
+        - {from: [33_bytes_received], to: traffic.bytes_in, transform: uint}
+
+- id: suricata
+  version: 1.0.0
+  vendor: OISF
+  product: Suricata
+  decoder: json
+  variants:
+    - name: flow
+      when: {event_type: flow}
+      class: network
+      activity: 6
+      time: &suricata-time [timestamp]
+      fields:
+        - {from: [src_ip], to: src_endpoint.ip, transform: ip, required: true}
+        - {from: [dest_ip], to: dst_endpoint.ip, transform: ip, required: true}
+        - {from: [src_port], to: src_endpoint.port, transform: port}
+        - {from: [dest_port], to: dst_endpoint.port, transform: port}
+        - {from: [proto], to: connection_info.protocol_name}
+        - {from: [flow.bytes_toserver], to: traffic.bytes_out, transform: uint}
+        - {from: [flow.bytes_toclient], to: traffic.bytes_in, transform: uint}
+    - name: dns-request
+      when: {event_type: dns, dns.version: '3', dns.type: request}
+      class: dns
+      activity: 1
+      time: *suricata-time
+      fields: &suricata-dns
+        - {from: [src_ip], to: src_endpoint.ip, transform: ip, required: true}
+        - {from: [dest_ip], to: dst_endpoint.ip, transform: ip, required: true}
+        - {from: [dns.queries.0.rrname], to: query.hostname}
+        - {from: [dns.queries.0.rrtype], to: query.type}
+    - name: dns-response
+      when: {event_type: dns, dns.version: '3', dns.type: response}
+      class: dns
+      activity: 2
+      time: *suricata-time
+      fields: *suricata-dns
+    - name: http
+      when: {event_type: http}
+      class: http
+      activity: 0
+      time: *suricata-time
+      fields:
+        - {from: [src_ip], to: src_endpoint.ip, transform: ip, required: true}
+        - {from: [dest_ip], to: dst_endpoint.ip, transform: ip, required: true}
+        - {from: [http.http_method], to: http_request.http_method}
+        - {from: [http.hostname], to: http_request.url.hostname}
+        - {from: [http.url], to: http_request.url.path}
+        - {from: [http.status], to: http_response.code, transform: http_code}
+    - name: alert
+      when: {event_type: alert}
+      class: finding
+      activity: 1
+      time: *suricata-time
+      fields:
+        - {from: [alert.signature_id], to: finding_info.uid, required: true}
+        - {from: [alert.signature], to: finding_info.title}
+
+- id: cef
+  version: 1.0.0
+  vendor: CEF source
+  product: CEF security device
+  decoder: cef
+  prefix: 'CEF:'
+  variants:
+    - name: firewall
+      class: network
+      activity: 6
+      time: [rt]
+      fields:
+        - {from: [src], to: src_endpoint.ip, transform: ip, required: true}
+        - {from: [dst], to: dst_endpoint.ip, transform: ip, required: true}
+        - {from: [spt], to: src_endpoint.port, transform: port}
+        - {from: [dpt], to: dst_endpoint.port, transform: port}
+        - {from: [act], to: disposition_id, transform: disposition}
+        - {from: [_cef.severity], to: severity_id, transform: cef_severity}
+
+- id: leef
+  version: 1.0.0
+  vendor: LEEF source
+  product: LEEF security device
+  decoder: leef
+  prefix: 'LEEF:'
+  variants:
+    - name: firewall
+      class: network
+      activity: 6
+      fields:
+        - {from: [src], to: src_endpoint.ip, transform: ip, required: true}
+        - {from: [dst], to: dst_endpoint.ip, transform: ip, required: true}
+        - {from: [srcPort], to: src_endpoint.port, transform: port}
+        - {from: [dstPort], to: dst_endpoint.port, transform: port}
+        - {from: [act], to: disposition_id, transform: disposition}
+
+- id: waf
+  version: 1.0.0
+  vendor: Synthetic
+  product: Edge WAF
+  decoder: json
+  variants:
+    - name: waf-access
+      class: http
+      activity: 0
+      time: [timestamp]
+      fields:
+        - {from: [client_ip], to: src_endpoint.ip, transform: ip, required: true}
+        - {from: [destination.ip], to: dst_endpoint.ip, transform: ip, required: true}
+        - {from: [action], to: disposition_id, transform: disposition, required: true}
+        - {from: [http.method], to: http_request.http_method}
+        - {from: [http.status], to: http_response.code, transform: http_code}
+
+- id: vpn-xml
+  version: 1.0.0
+  vendor: Synthetic
+  product: VPN Gateway
+  decoder: xml
+  variants:
+    - name: login
+      class: authentication
+      activity: 1
+      time: [login.timestamp]
+      constants: {service.name: VPN}
+      fields:
+        - {from: [login.user], to: user.name, required: true}
+        - {from: [login.address], to: src_endpoint.ip, transform: ip}
+        - {from: [login.outcome], to: status_id, transform: status, required: true}
+
+- id: custom
+  version: 1.0.0
+  vendor: Synthetic
+  product: Workshop Firewall
+  decoder: text
+  prefix: 'EDGE!'
+  variants:
+    - name: decision
+      pattern: '^EDGE! (?<src>[^ ]+) -> (?<dst>[^ ]+) (?<action>allow|deny)$'
+      class: network
+      activity: 6
+      fields:
+        - {from: [src], to: src_endpoint.ip, transform: ip, required: true}
+        - {from: [dst], to: dst_endpoint.ip, transform: ip, required: true}
+        - {from: [action], to: disposition_id, transform: disposition}
+
+- id: csv-reference
+  version: 1.0.0
+  vendor: Synthetic
+  product: CSV Gateway
+  decoder: csv
+  columns: [source_ip, destination_ip, policy, description]
+  variants:
+    - name: csv-decision
+      class: network
+      activity: 6
+      fields:
+        - {from: [source_ip], to: src_endpoint.ip, transform: ip, required: true}
+        - {from: [destination_ip], to: dst_endpoint.ip, transform: ip, required: true}
+        - {from: [policy], to: disposition_id, transform: disposition}

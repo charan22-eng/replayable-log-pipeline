@@ -1,0 +1,146 @@
+name: ulpf
+x-application: &application
+  image: ${ULPF_APP_IMAGE:-ulpf:local}
+  build:
+    context: .
+    args:
+      ULPF_BUILD_ID: ${ULPF_BUILD_ID:-ulpf-0.1.0}
+  environment: &application-env
+    ULPF_DATABASE_URL: postgresql://ulpf:${ULPF_DB_PASSWORD:?Run python scripts/setup.py}@postgres:5432/ulpf
+    ULPF_KAFKA_BROKERS: kafka:9092
+    ULPF_OPENSEARCH_URL: http://search:9200
+    ULPF_HTTP_ADDR: 0.0.0.0:8080
+    ULPF_HTTP_URL: http://api:8080
+    ULPF_MAX_ARCHIVE_LAG: ${ULPF_MAX_ARCHIVE_LAG:-200000}
+    ULPF_DISK_RESERVE_BYTES: ${ULPF_DISK_RESERVE_BYTES:-1073741824}
+  networks: [pipeline]
+  volumes:
+    - objects:/data
+
+services:
+  postgres:
+    image: ${ULPF_POSTGRES_IMAGE:-postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328}
+    environment:
+      POSTGRES_USER: ulpf
+      POSTGRES_DB: ulpf
+      POSTGRES_PASSWORD: ${ULPF_DB_PASSWORD:?Run python scripts/setup.py}
+    volumes: [postgres:/var/lib/postgresql]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U ulpf -d ulpf"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+    networks: [pipeline]
+    restart: unless-stopped
+
+  kafka:
+    image: ${ULPF_KAFKA_IMAGE:-apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f}
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms384m -Xmx768m
+    volumes: [kafka:/var/lib/kafka/data]
+    healthcheck:
+      test: [CMD-SHELL, "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null"]
+      interval: 7s
+      timeout: 8s
+      retries: 20
+    networks: [pipeline]
+    restart: unless-stopped
+
+  search:
+    image: ${ULPF_SEARCH_IMAGE:-opensearchproject/opensearch:3.6.0@sha256:b5dd1512af2a99748c942cfbbd7f32162623336b210667d0fc6333c6321f171d}
+    environment:
+      discovery.type: single-node
+      bootstrap.memory_lock: "false"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms768m -Xmx768m
+    ulimits:
+      nofile: {soft: 65536, hard: 65536}
+    volumes: [search:/usr/share/opensearch/data]
+    healthcheck:
+      test: [CMD-SHELL, "curl -fsS http://127.0.0.1:9200/_cluster/health >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 25
+    networks: [pipeline]
+    restart: unless-stopped
+
+  init:
+    <<: *application
+    command: ["init"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+
+  archive:
+    <<: *application
+    command: ["archive"]
+    depends_on:
+      init: {condition: service_completed_successfully}
+    restart: unless-stopped
+
+  worker:
+    <<: *application
+    command: ["worker"]
+    depends_on:
+      init: {condition: service_completed_successfully}
+      search: {condition: service_healthy}
+    restart: unless-stopped
+
+  collector:
+    <<: *application
+    command: ["collect"]
+    networks: [pipeline, ingress]
+    depends_on:
+      init: {condition: service_completed_successfully}
+    ports:
+      - "127.0.0.1:${ULPF_SYSLOG_PORT:-1514}:1514/udp"
+      - "127.0.0.1:${ULPF_SYSLOG_PORT:-1514}:1514/tcp"
+      - "127.0.0.1:${ULPF_OCTET_PORT:-1601}:1601/tcp"
+    restart: unless-stopped
+
+  api:
+    <<: *application
+    command: ["serve"]
+    networks: [pipeline, ingress]
+    environment:
+      <<: *application-env
+      ULPF_ADMIN_TOKEN: ${ULPF_ADMIN_TOKEN:?Run python scripts/setup.py}
+      ULPF_VIEWER_TOKEN: ${ULPF_VIEWER_TOKEN:?Run python scripts/setup.py}
+      ULPF_INVESTIGATOR_TOKEN: ${ULPF_INVESTIGATOR_TOKEN:?Run python scripts/setup.py}
+      ULPF_OPERATOR_TOKEN: ${ULPF_OPERATOR_TOKEN:?Run python scripts/setup.py}
+      ULPF_INGEST_TOKEN: ${ULPF_INGEST_TOKEN:?Run python scripts/setup.py}
+      ULPF_SIGNING_KEY_HEX: ${ULPF_SIGNING_KEY_HEX:?Run python scripts/setup.py}
+    depends_on:
+      init: {condition: service_completed_successfully}
+      search: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:${ULPF_HTTP_PORT:-8080}:8080"
+    restart: unless-stopped
+
+networks:
+  pipeline:
+    internal: true
+  ingress:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+
+volumes:
+  postgres:
+  kafka:
+  search:
+  objects:

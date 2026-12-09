@@ -1,0 +1,141 @@
+openapi: 3.1.0
+info:
+  title: Replayable Log Pipeline
+  version: 1.0.0
+servers:
+  - url: /api/v1
+security: [{token: []}]
+paths:
+  /session:
+    get:
+      operationId: session
+      responses:
+        '200': {description: Active credential role}
+  /overview:
+    get:
+      operationId: overview
+      responses:
+        '200': {description: Archive, delivery and source health}
+  /sources:
+    get:
+      operationId: sources
+      responses:
+        '200': {description: Registered sources}
+    post:
+      operationId: saveSource
+      responses:
+        '201': {description: Registered source}
+  /ingest/{source}:
+    post:
+      operationId: ingest
+      parameters:
+        - {name: source, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/octet-stream: {schema: {type: string, format: binary}}
+      responses:
+        '202': {description: Admitted capture receipt}
+        '413': {description: Frame limit exceeded}
+        '503': {description: Capture temporarily unavailable}
+  /imports/{source}:
+    post:
+      operationId: importFile
+      parameters:
+        - {name: source, in: path, required: true, schema: {type: string}}
+        - {name: framing, in: query, schema: {type: string, enum: [line, csv, whole]}}
+      responses:
+        '202': {description: File archive and record receipts}
+  /events:
+    get:
+      operationId: searchEvents
+      parameters:
+        - {name: dataset, in: query, schema: {type: string, default: live}}
+        - {name: source, in: query, schema: {type: string}}
+        - {name: status, in: query, schema: {type: string, enum: [normalized, partial, quarantined]}}
+        - {name: disposition, in: query, schema: {type: string}}
+        - {name: ip, in: query, schema: {type: string}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 200}}
+        - {name: cursor, in: query, schema: {type: string}}
+      responses:
+        '200': {description: Normalized envelopes, total and next cursor}
+  /events/{event_id}/raw:
+    get:
+      operationId: downloadRaw
+      parameters:
+        - {name: event_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Exact archived bytes}
+  /events/{event_id}/evidence:
+    get:
+      operationId: getEvidence
+      parameters:
+        - {name: event_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Payload and signed integrity manifest}
+  /packs/sample:
+    post:
+      operationId: analyzeSample
+      responses:
+        '200': {description: Sample fields and deterministic mapping suggestions}
+  /packs/validate:
+    post:
+      operationId: validatePack
+      responses:
+        '200': {description: Validation and optional fixture output}
+  /packs:
+    get:
+      operationId: listPacks
+      responses:
+        '200': {description: Active pack contents and release ID}
+    post:
+      operationId: installPack
+      responses:
+        '201': {description: Immutable candidate release}
+  /releases/{id}/activate:
+    post:
+      operationId: activateRelease
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        '204': {description: Release activated at the archive commit boundary}
+  /replays:
+    post:
+      operationId: createReplay
+      responses:
+        '202': {description: Frozen baseline and candidate replay job sets}
+    get:
+      operationId: listReplays
+      responses:
+        '200': {description: Replay runs}
+  /replays/{id}:
+    get:
+      operationId: replayStatus
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Progress and completed comparison}
+  /replays/{id}/publish:
+    post:
+      operationId: publishReplay
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Reviewed dataset published}
+  /datasets/{dataset}/manifest:
+    get:
+      operationId: downloadManifest
+      parameters:
+        - {name: dataset, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Committed Parquet manifest}
+  /datasets/{dataset}/ocsf:
+    get:
+      operationId: downloadOcsf
+      parameters:
+        - {name: dataset, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: Validated OCSF NDJSON stream}
+components:
+  securitySchemes:
+    token: {type: http, scheme: bearer}

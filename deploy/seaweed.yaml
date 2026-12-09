@@ -1,0 +1,21 @@
+services:
+  seaweed:
+    image: chrislusf/seaweedfs@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+    command: ["mini", "-dir=/data", "-bucket=ulpf", "-ip.bind=0.0.0.0"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${ULPF_S3_ACCESS_KEY:?Run python scripts/setup.py}
+      AWS_SECRET_ACCESS_KEY: ${ULPF_S3_SECRET_KEY:?Run python scripts/setup.py}
+    volumes: [seaweed:/data]
+    networks: [pipeline]
+  archive:
+    environment: &shared-blobs
+      ULPF_S3_ENDPOINT: http://seaweed:8333
+      ULPF_S3_BUCKET: ulpf
+      ULPF_S3_ACCESS_KEY: ${ULPF_S3_ACCESS_KEY:?Run python scripts/setup.py}
+      ULPF_S3_SECRET_KEY: ${ULPF_S3_SECRET_KEY:?Run python scripts/setup.py}
+  worker:
+    environment: *shared-blobs
+  api:
+    environment: *shared-blobs
+volumes:
+  seaweed:
