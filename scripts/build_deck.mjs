@@ -34,7 +34,7 @@ function body(title,subtitle) {
   const slide=deck.slides.add()
   slide.background.fill=white
   text(slide,'Title',title,66,52,1148,58,{size:34,bold:true})
-  text(slide,'Subtitle',subtitle,67,116,1140,60,{size:17,color:muted})
+  text(slide,'Subtitle',subtitle.replace(/\.$/,''),67,116,1140,60,{size:17,color:muted})
   return slide
 }
 function sub(slide,title,copy,x,y,w) {

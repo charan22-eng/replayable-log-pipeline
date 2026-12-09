@@ -58,7 +58,10 @@ paths:
         - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 200}}
         - {name: cursor, in: query, schema: {type: string}}
       responses:
-        '200': {description: Normalized envelopes, total and next cursor}
+        '200':
+          description: Normalized envelopes, exact hit count and next cursor
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/EventPage'}}
   /events/{event_id}/raw:
     get:
       operationId: downloadRaw
@@ -139,3 +142,55 @@ paths:
 components:
   securitySchemes:
     token: {type: http, scheme: bearer}
+  schemas:
+    ParseStatus:
+      type: string
+      enum: [normalized, partial, quarantined]
+    RawReference:
+      type: object
+      required: [segment_id, sha256, bytes]
+      properties:
+        segment_id: {type: string}
+        sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+        bytes: {type: integer, minimum: 0}
+    RuleTrace:
+      type: object
+      required: [rule, input, target, transform, state]
+      properties:
+        rule: {type: string}
+        input: {type: string}
+        target: {type: string}
+        transform: {type: string}
+        state: {type: string, enum: [mapped, missing, invalid]}
+    Event:
+      type: object
+      required: [envelope_version, event_id, source_id, vendor, received, event_time, source_timestamp, time_basis, raw_ref, status, diagnostics, release_id, parser, class_uid, severity_id, disposition, source_ip, destination_ip, bytes_total, ocsf, lineage]
+      properties:
+        envelope_version: {type: integer, const: 1}
+        event_id: {type: string}
+        source_id: {type: string}
+        vendor: {type: string}
+        received: {type: string, format: date-time}
+        event_time: {type: [string, 'null'], format: date-time}
+        source_timestamp: {type: [string, 'null']}
+        time_basis: {type: string}
+        raw_ref: {$ref: '#/components/schemas/RawReference'}
+        status: {$ref: '#/components/schemas/ParseStatus'}
+        diagnostics: {type: array, items: {type: string}}
+        release_id: {type: string}
+        parser: {type: [string, 'null']}
+        class_uid: {type: [integer, 'null']}
+        severity_id: {type: [integer, 'null']}
+        disposition: {type: [string, 'null']}
+        source_ip: {type: [string, 'null']}
+        destination_ip: {type: [string, 'null']}
+        bytes_total: {type: [integer, 'null']}
+        ocsf: {type: [object, 'null'], additionalProperties: true}
+        lineage: {type: array, items: {$ref: '#/components/schemas/RuleTrace'}}
+    EventPage:
+      type: object
+      required: [events, total, cursor]
+      properties:
+        events: {type: array, items: {$ref: '#/components/schemas/Event'}}
+        total: {type: integer, minimum: 0}
+        cursor: {type: [string, 'null']}

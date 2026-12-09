@@ -62,13 +62,17 @@ if args.action == "save":
         raise SystemExit("Use an empty snapshot directory.")
     service("stop", "api", "collector", "archive", "worker", "kafka")
     try:
+        snapshot_range = json.loads(service("exec", "-T", "postgres", "psql", "-U", "ulpf", "-d", "ulpf", "-At", "-c",
+            "SELECT json_build_object('stream',stream_id,'checkpoints',(SELECT coalesce(json_object_agg(partition_id,next_offset),'{}'::json) FROM checkpoints)) FROM pipeline",
+            capture_output=True, text=True).stdout)
         with (path / "manifest-db.dump").open("xb") as file:
             service("exec", "-T", "postgres", "pg_dump", "-U", "ulpf", "-d", "ulpf", "-Fc", stdout=file)
         for volume, name in volumes.items():
             transfer_volume(f"{args.project}_{volume}", path / name)
     finally:
         service("up", "-d", "--no-build", "--scale", "worker=2")
-    manifest = {"image_id": image_id(), "files": {file.name: checksum(file) for file in path.iterdir()}}
+    manifest = {"image_id": image_id(), **snapshot_range,
+                "files": {file.name: checksum(file) for file in path.iterdir()}}
     (path / "snapshot.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 else:
     manifest = json.loads((path / "snapshot.json").read_text(encoding="utf-8"))

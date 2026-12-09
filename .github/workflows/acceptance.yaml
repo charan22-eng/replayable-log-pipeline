@@ -1,0 +1,17 @@
+name: Container acceptance
+on:
+  workflow_dispatch:
+jobs:
+  workflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/setup.py
+      - run: sudo sysctl -w vm.max_map_count=262144
+      - run: docker compose build api
+      - run: docker compose up -d --no-build --scale worker=2
+      - run: python -m pip install duckdb
+      - run: python scripts/smoke.py
+      - if: always()
+        run: docker compose logs --tail 40

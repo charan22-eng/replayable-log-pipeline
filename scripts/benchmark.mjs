@@ -200,7 +200,8 @@ const report={
   searchablePerSecond:rateSinceStart(lastSearch,'searchable',before.search.total),
   archiveDelta,searchDelta,drained,reconciled:drained && archiveDelta===offered.admitted && searchDelta===offered.admitted &&
     offered.uniqueCaptureIds===offered.admitted && offered.digestMismatch===0,
-  drainSeconds:(performance.now()-drainStart)/1000,latencyMs:{probes:samples.length,p50:quantile(samples,.5),p95:quantile(samples,.95),p99:quantile(samples,.99)},
+  drainSeconds:(performance.now()-drainStart)/1000,latencyMs:{probes:samples.length,admittedProbes:probeCount,
+    missingObservations:probeCount-samples.length,p50:quantile(samples,.5),p95:quantile(samples,.95),p99:quantile(samples,.99)},
   healthSamples,performanceSamples,
 }
 await mkdir(path.dirname(values.out),{recursive:true})

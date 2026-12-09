@@ -28,11 +28,12 @@ COPY web ./
 RUN npm run build
 
 FROM ${RUNTIME_IMAGE} AS runtime
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libssl3 && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libssl3 iproute2 iptables && rm -rf /var/lib/apt/lists/* \
     && useradd --no-create-home --uid 10001 ulpf && install -d -o ulpf -g ulpf /data /app
 COPY --from=rust-build /ulpf /usr/local/bin/ulpf
 COPY --from=web-build /build/dist /app/web
 COPY fixtures /app/fixtures
+COPY --chmod=755 deploy/block-egress.sh /usr/local/bin/ulpf-block-egress
 USER ulpf
 WORKDIR /app
 ENV ULPF_WEB_DIR=/app/web ULPF_BLOB_DIR=/data

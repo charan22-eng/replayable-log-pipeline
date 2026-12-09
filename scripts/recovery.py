@@ -9,10 +9,13 @@ from smoke import Pipeline, ROOT
 cli = argparse.ArgumentParser()
 cli.add_argument("--project", required=True)
 cli.add_argument("--url", default="http://127.0.0.1:8080")
+cli.add_argument("--compose-file", action="append", default=[])
 args = cli.parse_args()
 if not args.project.startswith("ulpf-"):
     raise SystemExit("Use a dedicated ulpf-* test project.")
 compose = ["docker", "compose", "-p", args.project]
+for file in args.compose_file:
+    compose += ["-f", file]
 
 
 def run(*command, **kwargs):

@@ -1,0 +1,10 @@
+x-offline-ingress: &offline-ingress
+  user: "0:0"
+  cap_add: [NET_ADMIN]
+  entrypoint: ["/usr/local/bin/ulpf-block-egress"]
+  dns: [192.0.2.53]
+services:
+  api:
+    <<: *offline-ingress
+  collector:
+    <<: *offline-ingress

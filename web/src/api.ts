@@ -1,14 +1,8 @@
+import type { components } from './contract'
+
 export type Role = 'admin' | 'viewer' | 'investigator' | 'operator'
-export type Status = 'normalized' | 'partial' | 'quarantined'
-export interface Trace { rule: string; input: string; target: string; transform: string; state: string }
-export interface Event {
-  event_id: string; source_id: string; vendor: string; received: string; event_time: string | null
-  time_basis: string; status: Status; release_id: string; parser: string | null
-  class_uid: number | null; severity_id: number | null; disposition: string | null
-  source_ip: string | null; destination_ip: string | null; diagnostics: string[]
-  raw_ref: { segment_id: string; sha256: string; bytes: number }
-  ocsf: Record<string, unknown> | null; lineage: Trace[]
-}
+export type Status = components['schemas']['ParseStatus']
+export type Event = components['schemas']['Event']
 export interface SourceStatus { id: string; label: string; vendor: string; pack: string | null; events: number; quarantined: number; drift: boolean }
 interface Bucket { key: string; doc_count: number }
 export interface Overview {
@@ -21,7 +15,7 @@ export interface Overview {
     reasons: { buckets: Bucket[] }
   } | null }
 }
-export interface EventList { events: Event[]; total: number; cursor: string | null }
+export type EventList = components['schemas']['EventPage']
 export interface Pack { id: string; version: string; vendor: string; product: string; decoder: string; variants: { name: string; class: string }[] }
 export interface Packs { active_release: string; packs: Record<string, Pack>; releases: { id: string; engine: string }[] }
 export interface Replay {

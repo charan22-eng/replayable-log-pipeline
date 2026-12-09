@@ -16,4 +16,4 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: cargo fmt --check
       - run: cargo test --locked
-      - run: npm ci --prefix web && npm run build --prefix web
+      - run: npm ci --prefix web && npm run contract --prefix web && git diff --exit-code -- web/src/contract.ts && npm run build --prefix web

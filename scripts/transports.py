@@ -18,12 +18,15 @@ from smoke import ROOT, Pipeline
 parser = argparse.ArgumentParser()
 parser.add_argument("--project", required=True)
 parser.add_argument("--url", default="http://127.0.0.1:8080")
+parser.add_argument("--airgap", action="store_true")
 args = parser.parse_args()
 if not args.project.startswith("ulpf-"):
     raise SystemExit("Use a dedicated ulpf-* test project.")
 pipeline = Pipeline(args.url)
 base_compose = ["docker", "compose", "-p", args.project]
 tls_compose = [*base_compose, "-f", "compose.yaml", "-f", "deploy/tls.yaml"]
+if args.airgap:
+    tls_compose += ["-f", "deploy/airgap.yaml"]
 tls = ROOT / ".local" / "tls"
 server = tls / "server"
 server.mkdir(parents=True, exist_ok=True)

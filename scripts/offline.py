@@ -49,7 +49,7 @@ def create(destination):
     docker("save", "--output", str(destination / "images.tar"), *(image["local"] for image in images))
     (destination / "compose.yaml").write_text(compose, encoding="utf-8")
     for file in ("scripts/setup.py", "scripts/offline.py", "scripts/smoke.py", "scripts/lake_query.py",
-                 "analytics/features.sql", "analytics/investigate.sql", "docs/airgap.md",
+                 "analytics/features.sql", "analytics/investigate.sql", "docs/airgap.md", "deploy/airgap.yaml",
                  "Cargo.lock", "web/package-lock.json", "LICENSE"):
         path = destination / file
         path.parent.mkdir(parents=True, exist_ok=True)

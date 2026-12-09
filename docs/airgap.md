@@ -11,10 +11,10 @@ python scripts/offline.py verify . --key-sha256 FINGERPRINT_FROM_RELEASE
 docker load -i images.tar
 python scripts/offline.py verify . --key-sha256 FINGERPRINT_FROM_RELEASE --images
 python scripts/setup.py
-docker compose up -d --pull never --no-build --scale worker=2
+docker compose -f compose.yaml -f deploy/airgap.yaml up -d --pull never --no-build --scale worker=2
 ~~~
 
-The generated Compose file references local tags. The signed manifest binds each tag to its image ID and hashes every packaged file. Kafka, PostgreSQL and OpenSearch communicate over Docker’s internal network. The console and Syslog listeners use host loopback ports.
+The generated Compose file references local tags. The signed manifest binds each tag to its image ID and hashes every packaged file. Kafka, PostgreSQL and OpenSearch communicate over Docker’s internal network. The console and Syslog listeners use host loopback ports. The air-gap overlay limits new outbound connections from the two ingress containers to their attached networks and drops firewall privileges before the application starts.
 
 ## Rehearse the workflow
 
