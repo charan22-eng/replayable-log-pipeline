@@ -15,6 +15,8 @@ The design point is 3 billion events per day at an average of 1 KiB. The average
 
 Use measured stage throughput to refine the model. Validate a cluster under peak load, partition skew and replica degradation before making a production capacity claim. The reference deployment uses replicated Kafka, archive workers with explicit disjoint partition assignments, independent projection workers, a shared object store, protected PostgreSQL, and independently sized search nodes.
 
+For a one-hour outage at the reference peak with three Kafka replicas, budget 1.152 TB of raw broker buffering before overhead. The single-host sustained sample reached about 1,917 events/s at both archive and search near the window end. Use that measurement as a baseline for future isolated stage tests. Measure each stage's saturation rate and the hottest source partition separately before assigning node counts. [Sustained benchmark](https://github.com/charan22-eng/replayable-log-pipeline/releases/download/v0.1.0/benchmark-15min.json)
+
 ## Persistence and recovery
 
 - Kafka automatic size and age expiry are disabled for the raw topic. Retain a backup or equivalent protected copy of verified archives before pruning Kafka history.

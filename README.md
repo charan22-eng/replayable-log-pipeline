@@ -23,7 +23,7 @@ Open the [operator console](http://127.0.0.1:8080). Sign in with the generated l
 3. Save the candidate and choose **Compare on archive**. Start the replay for Edge WAF. Review the quarantined and corrected projections, then publish the candidate as a named dataset.
 4. Open **Datasets** to download the reviewed OCSF NDJSON and Parquet objects.
 
-[Air-gapped installation](docs/airgap.md) · [API contract](contracts/openapi.yaml) · [Capacity and operations](docs/scaling.md) · [Tagged evaluation release](https://github.com/charan22-eng/replayable-log-pipeline/releases/tag/v0.1.0)
+[Air-gapped installation](docs/airgap.md) · [API contract](contracts/openapi.yaml) · [Capacity and operations](docs/scaling.md) · [Verification record](docs/validation.md) · [Tagged evaluation release](https://github.com/charan22-eng/replayable-log-pipeline/releases/tag/v0.1.0)
 
 ## What the pipeline guarantees
 
@@ -85,17 +85,26 @@ cargo test --locked
 npm ci --prefix web
 npm run build --prefix web
 python scripts/smoke.py
-node scripts/benchmark.mjs --rate 2000 --seconds 900 --workers 2
+docker compose up -d --no-build --scale worker=4
+node scripts/benchmark.mjs --rate 2000 --seconds 900 --warmup 30 --workers 4 --seed 26156 --out output/benchmark-15min.json
 python scripts/benchmark_matrix.py
 ~~~
 
-The smoke test verifies exact raw and file bytes, distinct IDs for repeated payloads, evidence signatures, access restrictions, a replayed parser change, and OCSF plus DuckDB output. Run *scripts/transports.py* and *scripts/recovery.py* against a dedicated Compose test project. The matrix runner creates disposable synthetic-data projects for one, two, and four workers, balanced and skewed traffic, and repeated trials.
+The smoke test verifies exact raw and file bytes, distinct IDs for repeated payloads, evidence signatures, access restrictions, a replayed parser change, and OCSF plus DuckDB output. Use a dedicated Compose test project for *scripts/transports.py*, *scripts/recovery.py*, and *scripts/operational_smoke.py*. Stop other workloads before a benchmark. The matrix runner creates disposable synthetic-data projects for one, two, and four workers, balanced and skewed traffic, and repeated trials.
 
-The sizing worksheet uses 3 billion events a day as a design point. Report throughput, latency, and reconciliation from the benchmark JSON for the machine that produced it. Use stage counters to distinguish broker admissions from searchable output.
+The measurements below use a Windows i5-13420H host with 12 logical CPUs and 7.58 GiB allocated to Docker. The generator uses mixed synthetic records averaging 1 KiB.
+
+| Duration | Workers | Offered events/s | Broker admissions/s | p95 search visibility | Admitted and reconciled |
+|---:|---:|---:|---:|---:|---:|
+| 35 seconds | 2 | 2,000 | 1,999.4 | 7.24 s | 69,994 |
+| 15 minutes | 4 | 2,000 | 1,923.2 | 5.18 s | 1,730,929 |
+
+The 15-minute run recorded zero failed admission requests and 69,071 generator slots that never sent a request. Archive and OpenSearch totals matched after drain. A sample of 209 successful probes measured search visibility. The run fell short of the 2,000 admissions/s and five-second p95 targets. The larger 3-billion-events/day figure is a reference sizing model. [Sustained benchmark data](https://github.com/charan22-eng/replayable-log-pipeline/releases/download/v0.1.0/benchmark-15min.json) · [Worker and source-skew qualification](https://github.com/charan22-eng/replayable-log-pipeline/releases/download/v0.1.0/benchmark-matrix.json)
 
 ## Troubleshooting
 
 - **Console unavailable**. Confirm the Docker Linux engine is running and *docker compose ps* lists the API. Its default host port is 8080.
+- **Windows reports a forbidden port bind**. Pick an available host port. For octet-counted TCP, set `ULPF_OCTET_PORT=16001` in the local `.env` and use that port on the sender.
 - **Ingest returns 503**. Check the archive heartbeat, disk reserve, and broker lag in **Pipeline health**. Check *docker compose logs archive kafka worker*.
 - **Source events are quarantined**. Inspect the selected pack, variant and field lineage. Confirm the fixture matches the declared vendor layout.
 - **Sinks fall behind**. Inspect the backlog and retries before increasing workers. A hot source can still saturate its archive partition. The reference object-store profile is *deploy/seaweed.yaml*.

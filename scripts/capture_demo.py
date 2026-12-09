@@ -14,6 +14,7 @@ cli = argparse.ArgumentParser()
 cli.add_argument("--url", default="http://127.0.0.1:8080")
 cli.add_argument("--output", type=pathlib.Path, default=ROOT / "output" / "screenshots")
 cli.add_argument("--browser", default=os.environ.get("ULPF_CHROME"))
+cli.add_argument("--credentials-root", type=pathlib.Path, default=ROOT)
 args = cli.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 chrome = args.browser
@@ -23,7 +24,7 @@ if not chrome and os.name == "nt":
         pathlib.Path("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"),
     ]
     chrome = next((str(candidate) for candidate in candidates if candidate.is_file()), None)
-config = environment()
+config = environment(args.credentials_root)
 api = Pipeline(args.url, config)
 api.wait(lambda: api.events(source="edge-waf")["total"] > 0)
 auth = config["ULPF_ADMIN_TOKEN"]
@@ -91,7 +92,7 @@ with sync_playwright() as playwright:
     page.get_by_role("button", name="Publish reviewed dataset").click()
     page.get_by_text("Published as " + published_name).wait_for()
     page.get_by_role("button", name="Datasets", exact=True).click()
-    page.get_by_label("Dataset").select_option(published_name)
+    page.get_by_role("combobox", name="Dataset").select_option(published_name)
     page.get_by_role("button", name="Download Parquet file").first.wait_for()
     page.wait_for_timeout(300)
     with page.expect_download() as ocsf:

@@ -12,11 +12,17 @@ cli.add_argument("action", choices=["save", "restore"])
 cli.add_argument("--project", required=True)
 cli.add_argument("--directory", required=True, type=pathlib.Path)
 cli.add_argument("--image", default="ulpf:local")
+cli.add_argument("--compose-file", action="append", default=[])
+cli.add_argument("--env-file", type=pathlib.Path)
 args = cli.parse_args()
 if not (args.project == "ulpf" or args.project.startswith("ulpf-")):
     raise SystemExit("Use a named ulpf Compose project.")
 path = args.directory.resolve()
 compose = ["docker", "compose", "-p", args.project]
+if args.env_file:
+    compose += ["--env-file", str(args.env_file.resolve())]
+for file in args.compose_file:
+    compose += ["-f", str(pathlib.Path(file).resolve())]
 volumes = {"objects": "archive.tar", "kafka": "broker.tar"}
 
 
