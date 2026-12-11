@@ -1,13 +1,15 @@
-import { StrictMode, useCallback, useEffect, useState } from 'react'
+import { StrictMode, useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  Activity, Archive, ArrowDownToLine, ArrowLeft, ArrowRight, Bell, Braces, Check, ChevronRight,
+  Activity, Archive, ArrowDownToLine, ArrowLeft, ArrowRight, Braces, Check, ChevronRight,
   CircleAlert, Clock3, Database, FileCode2, Filter, Fingerprint, GitCompareArrows, Layers3,
-  LayoutDashboard, LockKeyhole, LogOut, RefreshCw, Search, Server, Shield, Terminal, X,
+  LayoutDashboard, LockKeyhole, LogOut, RefreshCw, Search, Logs, Terminal, X,
 } from 'lucide-react'
 import type { Comparison, Event, EventList, LakeManifest, Overview, Packs, Replay, ReplayDetail, Role, Status } from './api'
 import { apiRoot, download, post, rawRequest, request } from './api'
+import '@fontsource/instrument-serif/latin-400.css'
+import '@fontsource-variable/public-sans/index.css'
 import './styles.css'
 
 type Page = 'overview' | 'events' | 'packs' | 'replays' | 'exports'
@@ -77,6 +79,32 @@ function Metric({ label, value, sub, icon, tone = '' }: { label: string; value: 
 }
 function Code({ value }: { value: unknown }) { return <pre className="code">{JSON.stringify(value, null, 2)}</pre> }
 
+function Wordmark() {
+  return <span className="wordmark"><Logs aria-hidden="true" size={28} strokeWidth={2.2}/>Log Pipeline</span>
+}
+
+const exampleStages = [
+  { name: 'Capture', field: 'Cisco ASA · original message', text: '<164>Dec  9 23:58:49 edge01 %ASA-4-106023: Deny tcp src outside:192.0.2.24/49152 dst inside:198.51.100.6/443 by access-group "demo-edge"' },
+  { name: 'Map fields', field: 'Cisco ASA · field mapping', text: 'outside:192.0.2.24/49152  →  source endpoint\ninside:198.51.100.6/443   →  destination endpoint\nDeny                      →  blocked' },
+  { name: 'Inspect', field: 'Network activity · projected fields', text: 'Source       192.0.2.24:49152\nDestination  198.51.100.6:443\nDisposition  blocked' },
+]
+
+function CaptureExample() {
+  const [stage, setStage] = useState(0)
+  return <section className="specimen" aria-label="Interactive sample capture">
+    <header><span><Terminal size={16}/> Sample capture</span><span>Cisco ASA</span></header>
+    <svg viewBox="0 0 500 118" className="trace-diagram" role="img" aria-label="A raw capture is archived and its fields are projected">
+      <g fill="none" stroke="currentColor" strokeWidth="1.5">
+        <path d="M0 32 H64 Q77 32 90 45 L102 57 Q112 67 126 67 H225 M0 67 H225 M0 101 H64 Q77 101 90 88 L102 76 Q112 67 126 67"/>
+        <path d="M249 67 H331 Q343 67 355 55 L371 39 Q383 27 395 27 H500 M249 67 H500 M331 67 Q343 67 355 79 L365 89 Q377 101 389 101 H500"/>
+      </g>
+      <g fill="#ecc68a"><circle cx={[57,237,423][stage]} cy="67" r="5"/><rect x="225" y="55" width="24" height="24" rx="2" fill="none" stroke="#ecc68a"/></g>
+    </svg>
+    <div className="sample-controls" aria-label="Capture stages">{exampleStages.map((item,i)=><button key={item.name} type="button" aria-pressed={i===stage} onClick={()=>setStage(i)}>{item.name}</button>)}</div>
+    <div className="sample-record" aria-live="polite"><small>{exampleStages[stage].field}</small><pre>{exampleStages[stage].text}</pre></div>
+  </section>
+}
+
 function Login({ connect, initialError }: {connect: (credential: string, role: Role) => void; initialError: string}) {
   const [credential, setCredential] = useState('')
   const [error, setError] = useState(initialError)
@@ -90,27 +118,29 @@ function Login({ connect, initialError }: {connect: (credential: string, role: R
     } catch (cause) { setError(handleError(cause)) } finally { setBusy(false) }
   }
   return <main className="login-page">
+    <header className="mast"><Wordmark/><span className="mast-note">Operator console</span></header>
     <div className="login-grid">
-      <div className="login-visual"><div className="brand-icon"><Shield size={26} /></div>
-        <h1>Replayable Log Pipeline</h1><p>Perimeter event capture, normalization, and forensic replay.</p>
-        <div className="login-flow"><span><Archive size={18} />Capture</span><ChevronRight/><span><Layers3 size={18} />Normalize</span><ChevronRight/><span><GitCompareArrows size={18} />Replay</span></div>
-      </div>
-      <form className="panel login-form" onSubmit={submit}>
-        <LockKeyhole className="teal" size={22} /><h2>Connect to the workspace</h2>
+      <section className="login-visual"><h1>Replayable <br/>Log Pipeline</h1>
+        <p>Trace a perimeter event from its original bytes to the fields you investigate.</p>
+        <CaptureExample/>
+      </section>
+      <form className="login-form" onSubmit={submit}>
+        <LockKeyhole size={22}/><h2>Open workspace</h2>
+        <p>Use your workspace token to connect to the local pipeline.</p>
         <label htmlFor="workspace-token">Workspace token</label>
-        <input id="workspace-token" type="password" autoComplete="off" value={credential} onChange={event => setCredential(event.target.value)} placeholder="Enter your workspace token" required />
+        <input id="workspace-token" type="password" autoComplete="off" value={credential} onChange={event => setCredential(event.target.value)} placeholder="Enter token" required />
         <Warning text={error}/><button className="primary" disabled={busy}>{busy ? 'Connecting…' : 'Connect'}<ArrowRight size={17}/></button>
       </form>
     </div>
   </main>
 }
 
-function Timeline({ overview }: {overview: Overview | undefined}) {
+function Timeline({ overview, inspectMinute }: {overview: Overview | undefined; inspectMinute: (minute: number) => void}) {
   const entries = overview?.search.aggregations?.timeline.buckets.slice(-29) ?? []
   const max = Math.max(1, ...entries.map(entry => entry.doc_count))
   const bands = [max, Math.round(max * .75), Math.round(max * .5), Math.round(max * .25), 0]
   return <section className="panel chart-panel">
-    <div className="panel-head"><div><h2>Event volume</h2><p>Searchable captures by receive minute</p></div>
+    <div className="panel-head"><div><h2>Event volume</h2><p>Select a receive minute to inspect its captures.</p></div>
       <div className="legend"><span><i className="legend-teal"/>Processed</span><span><i className="legend-amber"/>Quarantine</span></div>
     </div>
     {entries.length ? <>
@@ -119,11 +149,14 @@ function Timeline({ overview }: {overview: Overview | undefined}) {
         <div className="chart-plot">
           <div className="chart-lines">{bands.map((_, index) => <i key={index} />)}</div>
           <div className="chart-columns">
-            {entries.map(entry => <div className="column-slot" key={entry.key}>
-              <div className="column" style={{height: 100 * entry.doc_count / max + '%'}} title={fullTime(new Date(entry.key).toISOString()) + ' · ' + entry.doc_count + ' captures'}>
-                <span style={{height: 100 * entry.quarantine.doc_count / entry.doc_count + '%'}} />
-              </div>
-            </div>)}
+            {entries.map(entry => <button type="button" className="column-slot" key={entry.key}
+              aria-label={'Inspect ' + entry.doc_count + ' captures at ' + fullTime(new Date(entry.key).toISOString())}
+              title={fullTime(new Date(entry.key).toISOString()) + ' · ' + entry.doc_count + ' captures'}
+              onClick={()=>inspectMinute(entry.key)}>
+              <span className="column" style={{height: 100 * entry.doc_count / max + '%'}} title={fullTime(new Date(entry.key).toISOString()) + ' · ' + entry.doc_count + ' captures'}>
+                <span style={{height: 100 * entry.quarantine.doc_count / Math.max(1, entry.doc_count) + '%'}} />
+              </span>
+            </button>)}
           </div>
         </div>
       </div>
@@ -146,60 +179,100 @@ function Pipeline({ overview }: {overview: Overview | undefined}) {
   </section>
 }
 
-function OverviewPage({ information, error, refresh, inspect }: { information: Overview | undefined; error: string; refresh: () => void; inspect: (source: string) => void }) {
+function OverviewPage({ information, error, refresh, inspect, inspectMinute }: { information: Overview | undefined; error: string; refresh: () => void; inspect: (source: string) => void; inspectMinute: (minute: number) => void }) {
   const quarantine = information?.search.aggregations?.statuses.buckets.find(row => row.key === 'quarantined')?.doc_count ?? 0
   const drift = information?.sources.filter(source => source.drift).length ?? 0
+  const [query, setQuery] = useState('')
+  const [driftOnly, setDriftOnly] = useState(false)
+  const matches = (information?.sources ?? []).filter(item =>
+    (!driftOnly || item.drift) && [item.label,item.id,item.vendor,item.pack].some(value => value?.toLowerCase().includes(query.trim().toLowerCase()))
+  ).sort((a,b) => Number(b.drift) - Number(a.drift) || b.events - a.events)
   return <>
     <Heading title="Pipeline overview" description="Capture health and normalization coverage across perimeter sources." actions={<button className="button" onClick={refresh}><RefreshCw size={15}/>Refresh</button>} />
     <Warning text={error} />
-    <div className="metrics">
-      <Metric label="Archived captures" value={information ? fmt.format(information.archived) : '—'} sub="Verified raw records" icon={<Archive size={18}/>} tone="accent"/>
-      <Metric label="Searchable events" value={information?.search.total != null ? fmt.format(information.search.total) : '—'} sub="Across all processing states" icon={<Search size={18}/>}/>
-      <Metric label="Quarantined" value={information ? fmt.format(quarantine) : '—'} sub={drift + ' sources showing drift'} icon={<CircleAlert size={18}/>} tone="caution"/>
-      <Metric label="Delivery backlog" value={information ? fmt.format(information.pending_jobs) : '—'} sub="Batches awaiting a sink" icon={<Layers3 size={18}/>}/>
+    <div className="overview-layout">
+      <div className="capture-report">
+        <div className="ledger-counts">{[
+          ['Archived',information?.archived], ['Searchable',information?.search.total],
+          ['Quarantined',information?.search.aggregations ? quarantine : null], ['Pending batches',information?.pending_jobs],
+        ].map(([label,value])=><div key={label}><span>{label}</span><strong>{typeof value === 'number' ? fmt.format(value) : '—'}</strong></div>)}</div>
+        <Timeline overview={information} inspectMinute={inspectMinute}/>
+      </div>
+      <Pipeline overview={information}/>
     </div>
-    <div className="overview-layout"><Timeline overview={information}/><Pipeline overview={information}/></div>
-    <section className="panel table-panel">
-      <div className="panel-head"><div><h2>Source health</h2><p>{information?.sources.length ?? 0} registered perimeter feeds</p></div><Server className="muted" size={18}/></div>
-      {information?.sources.length ? <div className="table-wrap"><table>
+    <section className="panel table-panel register">
+      <div className="panel-head"><div><h2>Source register</h2><p>{information ? matches.length + ' of ' + information.sources.length + ' registered feeds' : 'Loading feeds'}</p></div>
+        <div className="register-tools"><button className="button" aria-pressed={driftOnly} onClick={()=>setDriftOnly(!driftOnly)}>Parser drift <b>{drift}</b></button>
+        <label className="source-search"><Search size={15}/><input type="search" aria-label="Find a source" placeholder="Find a source" value={query} onChange={e=>setQuery(e.target.value)}/></label></div></div>
+      {matches.length ? <div className="table-wrap"><table>
         <thead><tr><th>Source</th><th>Vendor</th><th>Parser</th><th className="numeric">Events</th><th className="numeric">Quarantined</th><th>Health</th><th aria-label="Open source"/></tr></thead>
-        <tbody>{[...information.sources].sort((a,b) => Number(b.drift) - Number(a.drift) || b.events - a.events).map(source => <tr key={source.id}>
-          <td><div className="table-source"><span className="source-avatar"><Server size={15}/></span><div><b>{source.label || source.id}</b><small>{source.id}</small></div></div></td>
+        <tbody>{matches.map(source => <tr key={source.id}>
+          <td><div className="table-source"><div><button className="source-link" onClick={()=>inspect(source.id)}>{source.label || source.id}</button><small>{source.id}</small></div></div></td>
           <td>{source.vendor || '—'}</td><td><code>{source.pack ?? 'Auto'}</code></td>
           <td className="numeric">{fmt.format(source.events)}</td><td className="numeric">{fmt.format(source.quarantined)}</td>
           <td><Pill kind={source.drift ? 'quarantined' : source.events ? 'normalized' : 'neutral'}>{source.drift ? 'Parser drift' : source.events ? 'Receiving' : 'Awaiting events'}</Pill></td>
           <td><button className="icon-button" onClick={() => inspect(source.id)} aria-label={'View ' + source.id + ' events'}><ChevronRight size={17}/></button></td>
         </tr>)}</tbody>
-      </table></div> : <Empty title="No sources registered" detail="Run the demo seed to register the synthetic perimeter feeds."/>}
+      </table></div> : <Empty title={information?.sources.length ? "No matching feeds" : "No registered feeds"} detail={information?.sources.length ? "Change the search or drift filter." : "Connect a source or load the fixture corpus."}/>}
     </section>
   </>
 }
 
+function RoutingUpdate({raw}: {raw:string}) {
+  let update
+  try { update = JSON.parse(raw)?.data } catch { return <Empty title="Routing details unavailable"/> }
+  if (!update || update.type !== 'UPDATE') return <Empty title="Routing details unavailable"/>
+  const label = (value:unknown) => typeof value === 'string' || typeof value === 'number' ? String(value) : ''
+  const prefixes = (value:unknown) => Array.isArray(value) ? value.filter((item):item is string => typeof item === 'string') : []
+  const paths = Array.isArray(update.path) ? update.path.map((part:unknown) => Array.isArray(part) ? '{' + part.map(label).filter(Boolean).join(', ') + '}' : label(part)).filter(Boolean).join(' → ') : ''
+  const announced = Array.isArray(update.announcements) ? update.announcements.flatMap((entry:{prefixes?:unknown}) => prefixes(entry?.prefixes)) : []
+  const timestamp = typeof update.timestamp === 'number' ? new Date(update.timestamp * 1000) : null
+  const received = timestamp && Number.isFinite(timestamp.getTime()) ? fullTime(timestamp.toISOString()) : ''
+  return <dl className="routing-details">
+    <dt>Collector</dt><dd>{label(update.host) || '—'}</dd>
+    <dt>Collector time</dt><dd>{received || '—'}</dd>
+    <dt>Peer IP</dt><dd>{label(update.peer) || '—'}</dd>
+    <dt>Peer ASN</dt><dd>{label(update.peer_asn) || '—'}</dd>
+    <dt>AS path</dt><dd>{paths || '—'}</dd>
+    <dt>Announced prefixes</dt><dd>{announced.join(', ') || 'None'}</dd>
+    <dt>Withdrawn prefixes</dt><dd>{prefixes(update.withdrawals).join(', ') || 'None'}</dd>
+  </dl>
+}
+
 function EventDrawer({ event, role, token, dataset, close }: {event:Event; role:Role; token:string; dataset:string; close:()=>void}) {
-  const [raw, setRaw] = useState('')
-  const [tab, setTab] = useState<'lineage' | 'ocsf' | 'raw'>('lineage')
-  const [error, setError] = useState('')
   const canReadRaw = role === 'admin' || role === 'investigator'
+  const routing = event.parser?.startsWith('ripe-ris-live@') && canReadRaw
+  const [raw, setRaw] = useState('')
+  const [tab, setTab] = useState<'lineage' | 'ocsf' | 'raw' | 'routing'>(routing ? 'routing' : 'lineage')
+  const [error, setError] = useState('')
   const id = encodeURIComponent(event.event_id)
+  const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
-    function escape(e: KeyboardEvent) { if (e.key === 'Escape') close() }
-    window.addEventListener('keydown', escape)
-    return () => window.removeEventListener('keydown', escape)
-  }, [close])
-  async function showRaw() {
-    setTab('raw')
-    if (raw) return
-    try {
-      const response = await rawRequest(token, apiRoot + '/events/' + id + '/raw')
-      const buffer = new Uint8Array(await response.arrayBuffer())
-      let text: string
-      try { text = new TextDecoder('utf-8', { fatal: true }).decode(buffer) }
-      catch { text = Array.from(buffer, value => value.toString(16).padStart(2, '0')).join(' ') }
-      setRaw(text || '(empty frame)')
-    } catch (cause) { setError(handleError(cause)) }
-  }
-  return <div className="drawer-backdrop" onMouseDown={close}>
-    <section className="drawer" role="dialog" aria-modal="true" aria-label="Event detail" onMouseDown={event => event.stopPropagation()}>
+    const node = dialog.current
+    node?.showModal()
+    return () => node?.close()
+  }, [])
+  const needsRaw = tab === 'raw' || tab === 'routing'
+  useEffect(() => {
+    if (!canReadRaw || !needsRaw || raw) return
+    const controller = new AbortController()
+    async function loadRaw() {
+      try {
+        const response = await rawRequest(token, apiRoot + '/events/' + id + '/raw', {signal:controller.signal})
+        const buffer = new Uint8Array(await response.arrayBuffer())
+        let text: string
+        try { text = new TextDecoder('utf-8', { fatal: true }).decode(buffer) }
+        catch { text = Array.from(buffer, value => value.toString(16).padStart(2, '0')).join(' ') }
+        setRaw(text || '(empty frame)')
+      } catch (cause) { if (!controller.signal.aborted) setError(handleError(cause)) }
+    }
+    void loadRaw()
+    return () => controller.abort()
+  }, [canReadRaw, needsRaw, id, token, raw])
+  return <dialog ref={dialog} className="drawer" aria-label="Event detail" onCancel={close}
+    onClick={click => {
+      if (click.target === click.currentTarget && click.clientX < click.currentTarget.getBoundingClientRect().left) close()
+    }}>
       <div className="drawer-top"><div><span className="muted">{dataset} · {event.source_id}</span><h2>{event.class_uid ? classes[event.class_uid] ?? 'OCSF event' : 'Quarantined capture'}</h2></div><button className="icon-button" onClick={close} aria-label="Close event"><X size={20}/></button></div>
       <div className="evt-summary">
         <Pill kind={event.status}>{event.status}</Pill><span>{fullTime(event.received)}</span><code title={event.event_id}>{event.event_id}</code>
@@ -208,48 +281,70 @@ function EventDrawer({ event, role, token, dataset, close }: {event:Event; role:
       <Warning text={error}/>
       {!!event.diagnostics.length && <div className="notice"><CircleAlert size={16}/><span>{event.diagnostics.join(' · ')}</span></div>}
       <div className="tabs">
+        {routing && <button className={tab === 'routing' ? 'selected' : ''} onClick={() => setTab('routing')}>Routing update</button>}
         <button className={tab === 'lineage' ? 'selected' : ''} onClick={() => setTab('lineage')}>Field lineage</button>
         <button className={tab === 'ocsf' ? 'selected' : ''} onClick={() => setTab('ocsf')}>OCSF JSON</button>
-        {canReadRaw && <button className={tab === 'raw' ? 'selected' : ''} onClick={showRaw}>Original bytes</button>}
+        {canReadRaw && <button className={tab === 'raw' ? 'selected' : ''} onClick={() => setTab('raw')}>Original bytes</button>}
       </div>
       {tab === 'lineage' && (event.lineage.length ? <div className="table-wrap"><table><thead><tr><th>Input</th><th>Target</th><th>Transform</th><th>State</th></tr></thead><tbody>
         {event.lineage.map(field => <tr key={field.rule}><td><code>{field.input}</code></td><td><code>{field.target}</code></td><td>{field.transform}</td><td><Pill kind={field.state === 'mapped' ? 'normalized' : 'neutral'}>{field.state}</Pill></td></tr>)}
       </tbody></table></div> : <Empty title="No mapping rules ran" detail="This capture can be reviewed after a matching parser pack is installed."/>)}
       {tab === 'ocsf' && (event.ocsf ? <Code value={event.ocsf}/> : <Empty title="No validated OCSF event" />)}
-      {tab === 'raw' && <pre className="code">{raw || 'Loading archive…'}</pre>}
+      {tab === 'routing' && (raw ? <RoutingUpdate raw={raw}/> : !error && <p role="status">Loading archived update…</p>)}
+      {tab === 'raw' && (raw ? <pre className="code">{raw}</pre> : !error && <p role="status">Loading archive…</p>)}
       {canReadRaw && <div className="form-actions drawer-actions">
         <button className="button" onClick={() => download(token, '/events/' + id + '/raw', 'raw-event.bin').catch(cause => setError(handleError(cause)))}><ArrowDownToLine size={16}/>Original file</button>
         <button className="primary" onClick={() => download(token, '/events/' + id + '/evidence', 'ulpf-evidence.json').catch(cause => setError(handleError(cause)))}><Fingerprint size={16}/>Signed evidence</button>
       </div>}
-    </section>
-  </div>
+    </dialog>
 }
 
-function EventPage({ token, role, overview, initialSource, datasets }: {token:string; role:Role; overview:Overview|undefined; initialSource:string; datasets:Replay[]}) {
+function EventPage({ token, role, overview, initialSource, initialMinute, datasets }: {token:string; role:Role; overview:Overview|undefined; initialSource:string; initialMinute:number|null; datasets:Replay[]}) {
   const [source, setSource] = useState(initialSource)
   const [status, setStatus] = useState('')
   const [disposition, setDisposition] = useState('')
   const [ip, setIp] = useState('')
   const [dataset, setDataset] = useState('live')
-  const [filter, setFilter] = useState('')
+  const [minute,setMinute] = useState(initialMinute)
+  function queryForMinute(selectedDataset: string, value: number|null) {
+    const query = new URLSearchParams({dataset:selectedDataset, size:'30'})
+    if (value !== null) {
+      query.set('from',new Date(value).toISOString())
+      query.set('until',new Date(value + 60000).toISOString())
+    }
+    return query
+  }
+  const [filter,setFilter] = useState(() => {
+    const query = queryForMinute('live',initialMinute)
+    if (initialSource) query.set('source',initialSource)
+    return query.toString()
+  })
   const [history, setHistory] = useState<string[]>([])
   const [selected, setSelected] = useState<Event|null>(null)
+  const [follow, setFollow] = useState(true)
   const cursor = history.at(-1)
+  const appliedDataset = new URLSearchParams(filter).get('dataset') ?? 'live'
+  const canFollow = appliedDataset === 'live' && !cursor && minute === null
   const load = useCallback(() => request<EventList>(token, '/events?' + filter + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '')), [filter, cursor, token])
-  const {data, error, refresh} = useResource(load)
+  const {data, error, refresh} = useResource(load, canFollow && follow ? 4000 : 0)
   function apply(event?: FormEvent, explicitSource = source) {
     event?.preventDefault()
-    const query = new URLSearchParams({dataset, size:'30'})
+    const query = queryForMinute(dataset,minute)
     for (const [key, value] of [['source', explicitSource], ['status', status], ['disposition', disposition], ['ip', ip.trim()]]) if (value) query.set(key, value)
     setHistory([])
     setFilter(query.toString())
   }
-  useEffect(() => {
-    setFilter(new URLSearchParams({dataset:'live', size:'30', ...(initialSource && {source:initialSource})}).toString())
-  }, [initialSource])
   return <>
-    <Heading title="Event explorer" description="Inspect normalized events, parser decisions, and their original capture." actions={<button className="button" onClick={refresh}><RefreshCw size={15}/>Refresh</button>}/>
+    <Heading title="Event explorer" description="Inspect normalized events, parser decisions, and their original capture." actions={<>
+      {canFollow && <button className="button follow-live" aria-pressed={follow} onClick={() => setFollow(value => !value)}><Activity size={15}/>Follow live</button>}
+      <button className="button" onClick={refresh}><RefreshCw size={15}/>Refresh</button>
+    </>}/>
     <Warning text={error}/>
+    {minute !== null && <div className="time-filter"><Clock3 size={15}/>Received {fullTime(new Date(minute).toISOString())} – {clock(minute + 60000)}<button className="icon-button" aria-label="Clear receive minute" onClick={()=>{
+      const query = new URLSearchParams(filter)
+      query.delete('from'); query.delete('until')
+      setMinute(null); setHistory([]); setFilter(query.toString())
+    }}><X size={15}/></button></div>}
     <form className="panel filters" onSubmit={apply}>
       <label>Dataset<select value={dataset} onChange={event => setDataset(event.target.value)}><option value="live">Live events</option>{datasets.map(run => <option key={run.id} value={run.published_name!}>{run.published_name}</option>)}</select></label>
       <label>Source<select value={source} onChange={event => setSource(event.target.value)}><option value="">All sources</option>{overview?.sources.map(row => <option key={row.id} value={row.id}>{row.label || row.id}</option>)}</select></label>
@@ -259,7 +354,7 @@ function EventPage({ token, role, overview, initialSource, datasets }: {token:st
       <button className="primary"><Filter size={15}/>Apply</button>
     </form>
     <section className="panel table-panel">
-      <div className="panel-head"><div><h2>Captures</h2><p>{data ? fmt.format(data.total) + ' events in this query' : 'Loading events'}</p></div><Pill>{new URLSearchParams(filter).get('dataset') ?? 'live'}</Pill></div>
+      <div className="panel-head"><div><h2>Captures</h2><p>{data ? fmt.format(data.total) + ' events in this query' : 'Loading events'}</p></div><Pill>{appliedDataset}</Pill></div>
       {data?.events.length ? <div className="table-wrap"><table>
         <thead><tr><th>Received</th><th>Source</th><th>OCSF class</th><th>Endpoints</th><th>Status</th><th>Disposition</th><th aria-label="Inspect"/></tr></thead>
         <tbody>{data.events.map(row => <tr key={row.event_id}>
@@ -275,7 +370,7 @@ function EventPage({ token, role, overview, initialSource, datasets }: {token:st
         <button className="button" disabled={!data?.cursor} onClick={() => data?.cursor && setHistory(value => [...value, data.cursor!])}>Next<ArrowRight size={14}/></button>
       </div></div>
     </section>
-    {selected && <EventDrawer event={selected} role={role} token={token} dataset={new URLSearchParams(filter).get('dataset') ?? 'live'} close={() => setSelected(null)}/>}
+    {selected && <EventDrawer event={selected} role={role} token={token} dataset={appliedDataset} close={() => setSelected(null)}/>}
   </>
 }
 
@@ -438,6 +533,7 @@ function DatasetsPage({ token, datasets }: {token:string;datasets:Replay[]}) {
 
 function Workspace({ token, role, signOut }: {token:string;role:Role;signOut:()=>void}) {
   const [page, setPage] = useState<Page>('overview')
+  const [minute,setMinute] = useState<number|null>(null)
   const [source, setSource] = useState('')
   const [candidate, setCandidate] = useState('')
   const loadOverview = useCallback(() => request<Overview>(token, '/overview'), [token])
@@ -446,27 +542,18 @@ function Workspace({ token, role, signOut }: {token:string;role:Role;signOut:()=
   const replays = useResource(loadReplays, 7000)
   const operate = role === 'admin' || role === 'operator'
   const published = replays.data?.filter(run => run.published_name) ?? []
-  const drift = overview.data?.sources.filter(item => item.drift).length ?? 0
   return <div className="shell">
-    <aside className="sidebar">
-      <button className="brand" aria-label="Log Pipeline home" onClick={() => setPage('overview')}><span className="brand-icon"><Shield size={20}/></span><span><b>Log Pipeline</b><small>Operator console</small></span></button>
-      <nav aria-label="Workspace navigation">
-        {navigation.filter(item => operate || (item.id !== 'packs' && item.id !== 'replays')).map(({id,label,icon:Icon}) =>
-          <button key={id} className={page === id ? 'active' : ''} aria-label={label} aria-current={page === id ? 'page' : undefined} onClick={() => { if (id === 'events') setSource(''); setPage(id) }}><Icon size={17}/><span>{label}</span></button>)}
-      </nav>
-      <div className="sidebar-bottom"><div className="deployment"><i/><div><b>Local deployment</b><small>{overview.data?.engine || 'Connecting'}</small></div></div>
-        <button className="signout" aria-label="Sign out" onClick={signOut}><LogOut size={16}/><span>Sign out</span></button></div>
-    </aside>
+    <header className="mast"><button className="brand" aria-label="Log Pipeline home" onClick={()=>setPage('overview')}><Wordmark/></button>
+      <div className="mast-tools"><span className="mast-note" title={overview.data?.engine}>Local workspace</span>
+        <span className="user-role">{role}</span><button className="signout" aria-label="Sign out" onClick={signOut}><LogOut size={16}/></button></div></header>
+    <nav className="folio-nav" aria-label="Workspace navigation">
+      {navigation.filter(item => operate || (item.id !== 'packs' && item.id !== 'replays')).map(({id,label}) =>
+        <button key={id} aria-current={page === id ? 'page' : undefined} onClick={() => { if (id === 'events') { setSource(''); setMinute(null) } setPage(id) }}>{label}</button>)}
+    </nav>
     <div className="workspace">
-      <div className="topbar"><div className="breadcrumb"><span>Workspace</span><ChevronRight size={14}/><b>{navigation.find(item => item.id === page)?.label}</b></div>
-        <div className="top-actions"><Pill kind={overview.data?.accepting ? 'normalized' : 'neutral'}>{overview.data?.accepting ? 'Accepting' : 'Standby'}</Pill>
-          {drift > 0 && <button className="icon-button alarm" aria-label="Show source drift" onClick={() => {setPage('overview');document.querySelector('.table-panel')?.scrollIntoView({behavior:'smooth'})}}><Bell size={17}/><i/></button>}
-          <span className="role-avatar" title={role}>{role[0].toUpperCase()}</span>
-        </div>
-      </div>
       <main className="content">
-        {page === 'overview' && <OverviewPage information={overview.data} error={overview.error} refresh={overview.refresh} inspect={id => {setSource(id);setPage('events')}}/>}
-        {page === 'events' && <EventPage key={source} token={token} role={role} overview={overview.data} initialSource={source} datasets={published}/>}
+        {page === 'overview' && <OverviewPage information={overview.data} error={overview.error} refresh={overview.refresh} inspect={id => {setSource(id);setMinute(null);setPage('events')}} inspectMinute={value=>{setMinute(value);setSource('');setPage('events')}}/>}
+        {page === 'events' && <EventPage key={source + '/' + minute} initialMinute={minute} token={token} role={role} overview={overview.data} initialSource={source} datasets={published}/>}
         {page === 'packs' && <Workbench token={token} replay={release => {setCandidate(release);setPage('replays')}}/>}
         {page === 'replays' && <ReplaysPage token={token} overview={overview.data} chosen={candidate}/>}
         {page === 'exports' && <DatasetsPage token={token} datasets={published}/>}

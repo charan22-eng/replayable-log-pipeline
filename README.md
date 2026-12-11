@@ -2,7 +2,9 @@
 
 An offline Universal Log Pre-processing Framework for SIH 2026 problem statement 26156. Rust collectors preserve perimeter log payloads. Versioned parser packs normalize supported records to OCSF 1.9.0. The React console lets analysts inspect original evidence, compare parser releases against an archive, and publish corrected datasets.
 
-![Operator console with the synthetic perimeter corpus](docs/images/console.png)
+![Redesigned operator console showing live RIPE routing updates and perimeter sources](docs/images/console.png)
+
+[Watch the 1:55 live RIPE demo](https://github.com/charan22-eng/replayable-log-pipeline/releases/download/v0.2.0/demo.mp4) · [Technical presentation](https://github.com/charan22-eng/replayable-log-pipeline/releases/download/v0.2.0/technical-presentation.pptx) · [Screenshot gallery](https://github.com/charan22-eng/replayable-log-pipeline/releases/download/v0.2.0/screenshots.zip)
 
 ## Run the demo
 
@@ -23,7 +25,7 @@ Open the [operator console](http://127.0.0.1:8080). Sign in with the generated l
 3. Save the candidate and choose **Compare on archive**. Start the replay for Edge WAF. Review the quarantined and corrected projections, then publish the candidate as a named dataset.
 4. Open **Datasets** to download the reviewed OCSF NDJSON and Parquet objects.
 
-[Air-gapped installation](docs/airgap.md) · [API contract](contracts/openapi.yaml) · [Capacity and operations](docs/scaling.md) · [Verification record](docs/validation.md) · [Tagged evaluation release](https://github.com/charan22-eng/replayable-log-pipeline/releases/tag/v0.1.0)
+[Air-gapped installation](docs/airgap.md) · [API contract](contracts/openapi.yaml) · [Capacity and operations](docs/scaling.md) · [Original evaluation record](docs/validation.md) · [Latest evaluation release](https://github.com/charan22-eng/replayable-log-pipeline/releases/tag/v0.2.0)
 
 ## What the pipeline guarantees
 
@@ -59,6 +61,20 @@ ulpf evidence verify ./ulpf-evidence.json --trusted-key INVESTIGATOR_PUBLIC_KEY_
 
 Use the CLI from a built Linux binary, or run it inside the application container and mount the input as read-only. The command-line evidence verifier checks the signature and exact payload hash. Give it the public key obtained through your organization’s evidence process to verify signer identity.
 
+### Test with live RIPE routing data
+
+On a host with internet access, start the RIPE RIS Live connector while the local stack is running. It requires Python and `curl`. For the extracted air-gap demo, add `--credentials-root output/airgap-linux-amd64` to use that deployment’s `.env`.
+
+~~~sh
+python scripts/ripe_live.py
+~~~
+
+The connector registers **RIPE RIS Live**, installs its parser pack into the active release, and forwards up to one BGP update every three seconds from the `rrc00` collector. The archive keeps the JSON payload as sent by RIPE. The projection uses the pipeline receive time and maps the BGP peer IP. The original payload also contains the collector timestamp, AS path, and announced and withdrawn prefixes. Open **RIPE RIS Live** from the Overview source register and leave **Follow live** on in Event Explorer. The default test runs for one hour. Press Ctrl+C to stop a foreground run. [RIPE RIS Live manual](https://ris-live.ripe.net/manual/)
+
+Open a capture and select **Routing update** to inspect prefixes and the AS path. Read **Field lineage** to trace the peer IP into the OCSF record and **Original bytes** to view the archived JSON. The release video shows a replay of 20 real RIPE updates that the original active release had quarantined.
+
+[Routing update screenshot](docs/images/ripe-routing.png) · [Replay comparison screenshot](docs/images/ripe-replay.png)
+
 ## Parser coverage
 
 The starter corpus uses documented public layouts and synthetic addresses. It covers legacy and RFC 5424 Syslog, selected Cisco ASA messages, the documented 130-column PAN-OS Traffic snapshot, FortiGate forward traffic, Suricata 8 EVE flow, DNS v3, HTTP and alerts, CEF, LEEF 1.0 and 2.0, CSV, XML, and a synthetic proprietary format. Unsupported records keep their original bytes and enter quarantine with a reason. A new source that shares a wire format can use a YAML mapping without rebuilding the application.
@@ -92,7 +108,7 @@ python scripts/benchmark_matrix.py
 
 The smoke test verifies exact raw and file bytes, distinct IDs for repeated payloads, evidence signatures, access restrictions, a replayed parser change, and OCSF plus DuckDB output. Use a dedicated Compose test project for *scripts/transports.py*, *scripts/recovery.py*, and *scripts/operational_smoke.py*. Stop other workloads before a benchmark. The matrix runner creates disposable synthetic-data projects for one, two, and four workers, balanced and skewed traffic, and repeated trials.
 
-The measurements below use a Windows i5-13420H host with 12 logical CPUs and 7.58 GiB allocated to Docker. The generator uses mixed synthetic records averaging 1 KiB.
+The recorded v0.1.0 measurements use a Windows i5-13420H host with 12 logical CPUs and 7.58 GiB allocated to Docker. The generator uses mixed synthetic records averaging 1 KiB.
 
 | Duration | Workers | Offered events/s | Broker admissions/s | p95 search visibility | Admitted and reconciled |
 |---:|---:|---:|---:|---:|---:|

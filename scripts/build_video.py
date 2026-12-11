@@ -12,26 +12,29 @@ from PIL import Image, ImageDraw, ImageFont
 parser = argparse.ArgumentParser()
 parser.add_argument("--benchmark", type=pathlib.Path, required=True)
 parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("output/demo.mp4"))
+parser.add_argument("--screenshots", type=pathlib.Path, default=pathlib.Path("output/screenshots"))
 parser.add_argument("--narration", type=pathlib.Path, help="Folder containing optional WAV files named 01.wav through 06.wav")
 cli = parser.parse_args()
 report = json.loads(cli.benchmark.read_text(encoding="utf-8"))
-screenshots = pathlib.Path("output/screenshots")
+screenshots = cli.screenshots
+proof = json.loads((screenshots / "capture.json").read_text(encoding="utf-8"))
 staging = pathlib.Path(".local/demo")
 staging.mkdir(parents=True, exist_ok=True)
 cli.output.parent.mkdir(parents=True, exist_ok=True)
 ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
 
-navy = "#0d1721"
-background = "#162534"
-line = "#2a4050"
-white = "#edf5fb"
-mint = "#84e2d0"
-muted = "#aec3d0"
+navy = "#20363c"
+background = "#f7f5ef"
+line = "#cecfc3"
+ink = "#222e31"
+sage = "#31594c"
+copper = "#9a5631"
+muted = "#546262"
 font_dir = pathlib.Path("C:/Windows/Fonts")
 
 
-def font(size, bold=False):
-    options = [font_dir / ("arialbd.ttf" if bold else "arial.ttf"),
+def font(size, bold=False, serif=False):
+    options = [font_dir / ("georgia.ttf" if serif else "arialbd.ttf" if bold else "arial.ttf"),
                pathlib.Path("/usr/share/fonts/truetype/dejavu") / ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf")]
     for path in options:
         if path.exists():
@@ -39,8 +42,8 @@ def font(size, bold=False):
     return ImageFont.load_default(size=size)
 
 
-def text(draw, x, y, label, size, color, bold=False):
-    draw.text((x, y), label, font=font(size, bold), fill=color)
+def text(draw, x, y, label, size, color, bold=False, serif=False):
+    draw.text((x, y), label, font=font(size, bold, serif), fill=color)
 
 
 def wrap(draw, x, y, copy, chars, size, color):
@@ -49,69 +52,80 @@ def wrap(draw, x, y, copy, chars, size, color):
 
 
 def stage(title, detail, screenshot=None, kind="screen"):
-    frame = Image.new("RGB", (1920, 1080), navy)
+    frame = Image.new("RGB", (1920, 1080), background)
     draw = ImageDraw.Draw(frame)
-    draw.rectangle((0, 0, 1920, 84), fill=background)
-    text(draw, 57, 25, "REPLAYABLE LOG PIPELINE", 27, white, True)
-    text(draw, 1480, 29, "SIH 2026 / PS 26156", 24, mint, True)
+    draw.rectangle((0, 0, 1920, 80), fill=navy)
+    text(draw, 58, 24, "Log Pipeline", 31, background, serif=True)
+    text(draw, 1546, 28, "SIH 2026   /   PS 26156", 23, background)
     if kind == "opening":
-        draw.rectangle((70, 270, 250, 280), fill=mint)
-        text(draw, 70, 326, "Replayable Log", 109, white, True)
-        text(draw, 70, 447, "Pipeline", 109, white, True)
-        wrap(draw, 77, 637, "Normalize perimeter telemetry and recover the original evidence", 63, 42, muted)
-        text(draw, 78, 868, "Rust  /  OCSF 1.9.0  /  Offline deployment", 31, mint)
+        draw.line((62, 228, 684, 228), fill=copper, width=3)
+        text(draw, 61, 288, "Replayable", 100, ink, serif=True)
+        text(draw, 61, 410, "Log Pipeline", 100, ink, serif=True)
+        wrap(draw, 64, 584, "Trace a live routing update from its original bytes to a reviewed dataset.", 31, 36, muted)
+        image = Image.open(screenshots / screenshot).convert("RGB")
+        image = image.resize((1100, round(image.height * 1100 / image.width)), Image.Resampling.LANCZOS)
+        frame.paste(image, (758, 282))
     elif kind == "benchmark":
-        text(draw, 75, 145, title, 57, white, True)
-        cards = [
+        text(draw, 75, 152, title, 58, ink, serif=True)
+        metrics = [
             (f"{report['eventsPerSecond']:,.0f}/s", "Broker admissions"),
-            (f"{(report['latencyMs']['p95'] or 0)/1000:.2f} s", "p95 search visibility"),
-            (f"{report['archiveDelta']:,}", "Captures archived"),
+            (f"{report['latencyMs']['p95']/1000:.2f} s", "p95 search visibility"),
+            (f"{report['archiveDelta']:,}", "Captures reconciled"),
         ]
-        for index, (value, caption) in enumerate(cards):
-            x = 75 + index * 604
-            draw.rounded_rectangle((x, 320, x+546, 578), radius=18, fill=background, outline=line, width=2)
-            text(draw, x+24, 360, value, 75, mint, True)
-            text(draw, x+26, 482, caption, 32, white)
-        wrap(draw, 79, 675, detail, 89, 34, muted)
+        for index, (value, caption) in enumerate(metrics):
+            x = 75 + index * 605
+            draw.line((x, 318, x + 531, 318), fill=line, width=2)
+            text(draw, x, 357, value, 78, sage, serif=True)
+            text(draw, x, 473, caption, 33, ink)
+        wrap(draw, 75, 653, detail, 90, 34, muted)
     elif kind == "closing":
-        text(draw, 76, 192, title, 69, white, True)
-        text(draw, 76, 360, "github.com/charan22-eng/", 55, mint, True)
-        text(draw, 76, 431, "replayable-log-pipeline", 55, mint, True)
-        wrap(draw, 77, 592, detail, 72, 39, muted)
+        text(draw, 75, 222, title, 73, ink, serif=True)
+        text(draw, 75, 393, "github.com/charan22-eng/replayable-log-pipeline", 47, sage)
+        wrap(draw, 76, 561, detail, 63, 39, muted)
     else:
-        text(draw, 61, 108, title, 44, white, True)
+        text(draw, 61, 113, title, 51, ink, serif=True)
         image = Image.open(screenshots / screenshot).convert("RGB")
         image.thumbnail((1248, 780), Image.Resampling.LANCZOS)
-        x, y = 60, 180
-        draw.rounded_rectangle((x-3, y-3, x+image.width+3, y+image.height+3), radius=10, outline=line, width=3)
+        x, y = 60, 196
+        draw.rectangle((x-2, y-2, x+image.width+2, y+image.height+2), outline=line, width=2)
         frame.paste(image, (x, y))
         start = x + image.width + 48
-        draw.line((start, 246, 1831, 246), fill=mint, width=3)
-        wrap(draw, start, 282, detail, 28, 34, white)
-    text(draw, 63, 1026, "Public documentation and synthetic source records", 21, muted)
+        draw.line((start, 249, 1831, 249), fill=copper, width=3)
+        wrap(draw, start, 288, detail, 27, 34, ink)
+    draw.line((60, 1006, 1860, 1006), fill=line, width=2)
+    text(draw, 61, 1027, "Evaluation walkthrough   /   v0.2.0", 21, muted)
     return frame
 
 
 cards = [
-    (13, 1, "Replayable Log Pipeline", "", None, "opening"),
-    (11, 2, "Capture mixed perimeter telemetry", "The archive verifies original bytes before workers map any fields.", "01-overview.png", "screen"),
-    (10, 2, "A single query across devices", "Filter blocked traffic from the same endpoint across vendor feeds.", "02-cross-vendor.png", "screen"),
-    (11, 3, "Inspect the parser decision", "Each field exposes the mapping input, conversion, and result.", "03-lineage.png", "screen"),
-    (9, 3, "Retrieve the original frame", "The same capture ID links to exact bytes and a signed evidence bundle.", "04-original.png", "screen"),
-    (11, 4, "Validate the changed WAF layout", "The candidate maps remote_ip as well as client_ip.", "05-parser.png", "screen"),
-    (19, 4, "Compare the same archived captures", "Replay recovers quarantined records and keeps their original hashes.", "06-replay.png", "screen"),
-    (11, 5, "Export the reviewed dataset", "Search the published result or read committed Parquet files in DuckDB.", "07-dataset.png", "screen"),
-    (10, 5, "Single-host benchmark", f"{report['durationSeconds']} seconds at {report['offeredRate']:,} offered events per second with {report['workers']} workers. The release includes the measurement and capacity model.", None, "benchmark"),
-    (10, 6, "Run the evaluation release", "Setup guide, source code, verified demo and signed deployment bundle.", None, "closing"),
+    (13, "Replayable Log Pipeline", "", "cover-detail.png", "opening"),
+    (7, "Start in the source register", "Select RIPE RIS Live from the registered feeds.", "02-overview.png", "screen"),
+    (8, "Watch new captures arrive", "Follow live refreshes the query every four seconds.", None, "motion"),
+    (6, "Open a routing update", "Inspect the peer, AS path and advertised prefixes.", "04-routing-update.png", "screen"),
+    (8, "Follow a mapped field", "The peer IP maps to the source endpoint in OCSF.", "05-field-lineage.png", "screen"),
+    (12, "Verify the original evidence", "Retrieve the archived JSON and its signed SHA-256 manifest.", "06-original-bytes.png", "screen"),
+    (12, "Compare parser releases", "Both releases read the same minute of archived RIPE events.", "07-replay.png", "screen"),
+    (18, f"Recover {proof['recovered']} quarantined updates", "The candidate normalizes the same captures and preserves their raw evidence.", "replay-detail.png", "screen"),
+    (11, "Export the reviewed dataset", f"{proof['exported']} events are available as OCSF NDJSON and committed Parquet.", "08-export.png", "screen"),
+    (10, "Recorded single-host benchmark", "v0.1.0 synthetic workload. Fifteen minutes at 2,000 offered events per second with four workers.", None, "benchmark"),
+    (10, "Run v0.2.0", "Get the source, the presentation, and the signed offline bundle from the GitHub release.", None, "closing"),
 ]
 assert sum(row[0] for row in cards) == 115
 visuals = []
-for index, (length, _, title, detail, screenshot, kind) in enumerate(cards):
-    still = staging / f"frame-{index:02d}.png"
-    stage(title, detail, screenshot, kind).save(still)
+for index, (length, title, detail, screenshot, kind) in enumerate(cards):
     out = staging / f"clip-{index:02d}.mp4"
-    subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-loop", "1", "-framerate", "24",
-                    "-i", str(still), "-t", str(length), "-c:v", "libx264", "-threads", "2",
+    if kind == "motion":
+        live_frames = sorted((screenshots / "motion").glob("live-*.png"))
+        assert len(live_frames) == length * 2
+        for frame_index, path in enumerate(live_frames):
+            stage(title, detail, path.relative_to(screenshots)).save(staging / f"motion-{frame_index:02d}.png")
+        input_args = ["-framerate", "2", "-i", str(staging / "motion-%02d.png")]
+    else:
+        still = staging / f"frame-{index:02d}.png"
+        stage(title, detail, screenshot, kind).save(still)
+        input_args = ["-loop", "1", "-framerate", "24", "-i", str(still)]
+    subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", *input_args,
+                    "-t", str(length), "-vf", "fps=24", "-c:v", "libx264", "-threads", "2",
                     "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "20", str(out)], check=True)
     visuals.append(out)
 sequence = staging / "visuals.txt"

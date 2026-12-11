@@ -1,0 +1,13 @@
+id: ripe-ris-live
+version: 1.0.0
+vendor: RIPE NCC
+product: RIS Live
+decoder: json
+variants:
+  - name: bgp-update
+    when: {type: ris_message, data.type: UPDATE}
+    class: network
+    activity: 99
+    constants: {connection_info.protocol_name: bgp}
+    fields:
+      - {from: [data.peer], to: src_endpoint.ip, transform: ip, required: true}

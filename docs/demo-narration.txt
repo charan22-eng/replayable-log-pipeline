@@ -1,11 +1,11 @@
-Perimeter devices describe similar activity in incompatible formats. Replayable Log Pipeline preserves the original capture and gives investigators a common way to search and review it.
+Perimeter devices describe similar activity in different formats. Replayable Log Pipeline saves the original messages and turns them into events an analyst can search and review.
 
-We load synthetic events from Cisco, Palo Alto, Fortinet, Suricata, and other feeds. Kafka admits each complete frame. Archive workers verify its original bytes. The event explorer can now find blocked connections from the same endpoint across vendors.
+Open the source register and select RIPE RIS Live, a public feed from the RIPE Network Coordination Centre. Follow live refreshes the query every four seconds. The newest rows are real routing updates. Open one to see who sent it and which network prefixes were advertised or withdrawn.
 
-Open one event. Every mapped field shows the input path and the transformation that produced it. The original message can be downloaded byte for byte. A signed evidence bundle binds that payload to its capture ID, source, and hash.
+Field lineage shows how the parser mapped the peer IP to the source endpoint in the common security schema. Original bytes opens the archived JSON. The signed evidence download includes its checksum and capture identity, so an investigator can check the payload later.
 
-The sample web firewall starts sending remote IP in place of client IP. Its parser marks those captures for review. In the workbench, we validate a candidate that accepts both fields. We then compare both parser releases on the same archived records. The replay shows the recovered endpoint while keeping the original capture ID and hash.
+During this test an older parser release was active. It sent the routing updates to quarantine and the pipeline kept their originals. Replay Runs compares that release with the restored RIPE parser on the same archive selection. Twenty quarantined updates become normalized. The comparison keeps each capture ID and displays the original checksum. This is useful when a parser changes and analysts have old records to recover.
 
-We publish the reviewed result as a dataset. OpenSearch supports interactive investigation, and DuckDB reads the committed Parquet output. The recorded benchmark distinguishes offered traffic, archived captures, and search visibility. The capacity model gives a separate target for larger deployments.
+The reviewed dataset contains twenty events. It can be downloaded as standard security event JSON or read from committed Parquet files. The previous release benchmark measured over nineteen hundred broker admissions per second and five point one eight seconds at the ninety fifth percentile for search visibility.
 
-The GitHub release includes the source, the setup guide, the evaluation files, and the signed offline deployment bundle.
+Get version zero point two from GitHub. The release includes the source, a setup guide, and the signed offline bundle.

@@ -48,9 +48,9 @@ def create(destination):
         compose = compose[:begin] + alias + compose[end+1:]
     docker("save", "--output", str(destination / "images.tar"), *(image["local"] for image in images))
     (destination / "compose.yaml").write_text(compose, encoding="utf-8")
-    for file in ("scripts/setup.py", "scripts/offline.py", "scripts/smoke.py", "scripts/lake_query.py",
+    for file in ("scripts/setup.py", "scripts/offline.py", "scripts/smoke.py", "scripts/lake_query.py", "scripts/ripe_live.py",
                  "analytics/features.sql", "analytics/investigate.sql", "docs/airgap.md", "deploy/airgap.yaml",
-                 "Cargo.lock", "web/package-lock.json", "LICENSE"):
+                 "deploy/ripe-ris-live.yaml", "Cargo.lock", "web/package-lock.json", "LICENSE"):
         path = destination / file
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / file, path)

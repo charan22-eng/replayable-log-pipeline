@@ -3,7 +3,24 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "tsc -b && vite build", "contract": "openapi-typescript ../contracts/openapi.yaml -o src/contract.ts" },
-  "dependencies": { "lucide-react": "^0.545.0", "react": "^19.1.1", "react-dom": "^19.1.1" },
-  "devDependencies": { "@types/react": "^19.1.10", "@types/react-dom": "^19.1.7", "@vitejs/plugin-react": "^5.0.2", "openapi-typescript": "7.10.1", "typescript": "~5.9.2", "vite": "^7.1.2" }
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "contract": "openapi-typescript ../contracts/openapi.yaml -o src/contract.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/public-sans": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
+    "lucide-react": "^0.545.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.10",
+    "@types/react-dom": "^19.1.7",
+    "@vitejs/plugin-react": "^5.0.2",
+    "openapi-typescript": "7.10.1",
+    "typescript": "~5.9.2",
+    "vite": "^7.1.2"
+  }
 }
