@@ -6,6 +6,26 @@ An offline Universal Log Pre-processing Framework for SIH 2026 problem statement
 
 [Watch the 1:55 live RIPE demo](https://github.com/charan22-eng/replayable-log-pipeline/releases/download/v0.2.0/demo.mp4) · [Technical presentation](https://github.com/charan22-eng/replayable-log-pipeline/releases/download/v0.2.0/technical-presentation.pptx) · [Screenshot gallery](https://github.com/charan22-eng/replayable-log-pipeline/releases/download/v0.2.0/screenshots.zip)
 
+## From capture to replay
+
+~~~mermaid
+flowchart LR
+    A[Rust collectors] --> B[Kafka]
+    B --> C[Archive worker]
+    C --> D[(Raw segments)]
+    C --> E[(PostgreSQL checkpoints)]
+    D --> F[Versioned parsers]
+    E --> F
+    F --> G[OpenSearch]
+    F --> H[Parquet]
+    D --> I[Compare parser versions]
+    I --> F
+~~~
+
+**Why preserve the original bytes?** A normalized record can discard the very field an analyst later needs. Keeping the original costs storage, but it lets an analyst replay a parser fix without asking the source to resend a single event.
+
+In the [15-minute benchmark](#verification-and-benchmark), four workers admitted **1,923 events/s**. All **1,730,929** admitted events reached both the archive and the search index after the queues drained. Search visibility at p95 was **5.18 seconds**, just above the five-second target. [Read the recovery tests](docs/validation.md).
+
 ## Run the demo
 
 Use Docker with Linux AMD64 containers, Python 3.11 or later, and about 8 GiB assigned to Docker. Keep 12 GiB free for the images and demo. For Linux hosts where OpenSearch fails its virtual memory check, set the Linux engine's vm.max_map_count to at least 262144. Start Docker Desktop before running these commands on Windows.
