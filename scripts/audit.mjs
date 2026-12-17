@@ -52,6 +52,18 @@ export function markdown(r, result) {
     ' scheduled requests. Another ' + fmt(r.admitted - r.completedInWindow) + ' admissions completed after the window.',
     '', 'Search probes observed **' + fmt(latency.probes) + '**. Missing observations **' +
     fmt(latency.missingObservations) + '**. Probe admission errors **' + fmt(latency.admissionFailures) + '**.']
+  if (r.injector) {
+    const m = r.injector
+    lines.push('', '### Injector diagnostics', '',
+      '| Signal | Measurement |', '| --- | ---: |',
+      '| Peak outstanding requests | ' + fmt(m.peakInFlight) + ' / ' + fmt(m.concurrency) + ' |',
+      '| Skipped at concurrency cap | ' + fmt(m.saturated) + ' |',
+      '| Slots missed at cutoff | ' + fmt(m.missedDeadline) + ' |',
+      '| Admission p95 (ms) | ' + fmt(m.admissionMs?.p95) + ' |',
+      '| Event loop delay p95 (ms) | ' + fmt(m.eventLoopDelayMs?.p95) + ' |',
+      '| Process CPU (ms) | ' + fmt(m.cpuMs) + ' |',
+      '| Failed health samples | ' + fmt(r.healthSampleFailures) + ' |')
+  }
   if (result.errors.length) lines.push('', ...result.errors.map(x => '- ' + x))
   if (samples.length) {
     const step = Math.ceil(samples.length / 24)

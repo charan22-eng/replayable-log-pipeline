@@ -118,6 +118,22 @@ The feature query produces one-minute windows by source and projection release. 
 
 [Inspect the archived run, lag chart and acceptance criteria](docs/benchmark-audit.md).
 
+### Diagnosing generator pressure
+
+Run `node scripts/encoder-bench.mjs` to compare the original encoder with templates compiled once per fixture. On Windows with Node 24.11.1 the median for 100,000 payloads fell from **763.50 ms to 526.03 ms** (31.1% less time). The comparison cycles through 12 normalized fixtures, warms each encoder with 10,000 iterations and alternates execution order over eight rounds. CI checks byte equality across all five formats. This measures encoding alone. The end-to-end results below predate this change.
+
+New runs schedule the first request at zero. Run `node scripts/audit.mjs output/benchmark-15min.json` after the benchmark to see the injector diagnostics.
+
+| Signal | How to investigate |
+| --- | --- |
+| Skips at the concurrency cap | Compare peak outstanding requests and admission p95 with the configured cap before changing concurrency. |
+| Missed cutoff slots | Check process CPU and event loop delay. The delay monitor samples every 10 ms, so compare against an idle run. |
+| High search p95 with fast admissions | Check archive lag, pending jobs and container samples to locate downstream pressure. |
+
+Admission latency covers successful API calls through JSON decoding, including late completions. Process CPU includes concurrent probes and waiting for outstanding requests. The two skip categories sum to `injectorOverload`. Missing observations remain unknown.
+
+### Full pipeline verification
+
 ~~~sh
 cargo test --locked
 npm ci --prefix web

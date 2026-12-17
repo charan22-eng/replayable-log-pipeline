@@ -14,7 +14,7 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - run: node --check scripts/benchmark.mjs && node --test scripts/audit.test.mjs
+      - run: node --check scripts/benchmark.mjs && node --test scripts/audit.test.mjs scripts/injector.test.mjs
       - run: cargo fmt --check
       - run: cargo test --locked
       - run: npm ci --prefix web && npm run contract --prefix web && git diff --exit-code -- web/src/contract.ts && npm run build --prefix web

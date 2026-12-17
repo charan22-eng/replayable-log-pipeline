@@ -1,3 +1,4 @@
+import { compilePayload, due, telemetry } from './injector.mjs'
 import { randomUUID, createHash } from 'node:crypto'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { execFile, execFileSync } from 'node:child_process'
@@ -58,18 +59,7 @@ const overview = () => api('/api/v1/overview')
 await waitFor(async () => (await api('/healthz')).accepting)
 for (const source of [...sources, probe]) await api('/api/v1/sources', {method:'POST',body:JSON.stringify(source)})
 
-function payload(sample, sequence) {
-  const marker = ' seq=' + sequence + ' '
-  const raw = sample.raw
-  if (sample.source.pack === 'suricata' || sample.source.pack === 'waf') {
-    const event = JSON.parse(raw)
-    const base = JSON.stringify({...event, bench:marker})
-    return Buffer.from(JSON.stringify({...event, bench:marker + 'x'.repeat(Math.max(0,1024-Buffer.byteLength(base)))}))
-  }
-  if (sample.source.pack === 'cef') return Buffer.from(raw + ' bench=' + String(sequence).padEnd(Math.max(12,1017-raw.length),'x'))
-  if (sample.source.pack === 'fortigate') return Buffer.from(raw + ' bench=' + String(sequence).padEnd(Math.max(12,1017-raw.length),'x'))
-  return Buffer.from(raw + marker + 'x'.repeat(Math.max(0,1024-Buffer.byteLength(raw+marker))))
-}
+const encoders = corpus.map(compilePayload)
 
 function quantile(sorted, q) {
   return sorted.length ? Math.round(sorted[Math.min(sorted.length-1,Math.ceil(q*sorted.length)-1)]*10)/10 : null
@@ -86,6 +76,8 @@ async function stats() {
 }
 
 async function drive(duration, measure) {
+  const metrics = telemetry()
+  let saturated = 0
   const started = performance.now()
   const deadline = started + duration*1000
   const offered = rate*duration
@@ -95,17 +87,25 @@ async function drive(duration, measure) {
   const sampleError = []
   let completedInWindow=0
   while (performance.now() < deadline) {
-    const schedule = Math.min(offered,Math.floor((performance.now()-started)*rate/1000))
-    while (generated < schedule) {
+    const schedule = due(performance.now()-started, rate, offered)
+    while (generated < schedule && performance.now() < deadline) {
       const i = generated++
-      if (inflight.size >= concurrency) { injectorOverload++; continue }
+      if (inflight.size >= concurrency) {
+        // No promise callbacks can release capacity during this synchronous batch.
+        saturated += schedule - i
+        generated = schedule
+        break
+      }
       const random = Math.imul((i + seed) ^ ((i + seed) >>> 11), 2654435761) >>> 0
       const index = values.hot && random % 10 < 8 ? 0 : (random >>> 8) % sources.length
-      const bytes = payload(corpus[index % corpus.length], i)
+      const bytes = encoders[index % corpus.length](i)
       sentBytes += bytes.length
+      const dispatched = performance.now()
       const sent = api('/api/v1/ingest/' + sources[index].id, {method:'POST',body:bytes,role:'INGEST'}).then(receipt => {
         admitted++
-        if (performance.now() < deadline) completedInWindow++
+        const received = performance.now()
+        metrics.received(received - dispatched)
+        if (received < deadline) completedInWindow++
         if (measure) {
           if (receipts.has(receipt.event_id)) duplicateIds++
           receipts.add(receipt.event_id)
@@ -113,13 +113,16 @@ async function drive(duration, measure) {
         }
       }).catch(error => { failed++;if(sampleError.length < 5)sampleError.push(error.message) })
       inflight.add(sent)
+      metrics.dispatched(inflight.size)
       void sent.finally(() => inflight.delete(sent))
     }
-    await sleep(2)
+    await sleep(Math.max(1, started + generated * 1000 / rate - performance.now()))
   }
   await Promise.all(inflight)
-  injectorOverload += offered - generated
-  return { offered, generated, admitted, completedInWindow, failed, injectorOverload, uniqueCaptureIds:receipts.size,
+  const missedDeadline = offered - generated
+  injectorOverload = saturated + missedDeadline
+  const injector = { concurrency, saturated, missedDeadline, ...metrics.finish() }
+  return { injector, offered, generated, admitted, completedInWindow, failed, injectorOverload, uniqueCaptureIds:receipts.size,
     duplicateIds, digestMismatch, sentBytes, elapsedSeconds:(performance.now()-started)/1000, sampleError }
 }
 
@@ -156,7 +159,7 @@ async function measureLatency() {
     let admitted=false
     try {
       const start=performance.now()
-      const sample=payload(corpus[0],probeCount)
+      const sample=encoders[0](probeCount)
       const result=await api('/api/v1/ingest/'+probe.id,{method:'POST',body:sample,role:'INGEST'})
       admitted=true
       probeCount++
