@@ -138,6 +138,8 @@ const before = await overview()
 const healthSamples=[]
 const latencies=[]
 let probeCount=0
+let admissionFailures=0
+let healthSampleFailures=0
 let sampling=true
 const performanceSamples=[]
 async function measureLag() {
@@ -145,20 +147,22 @@ async function measureLag() {
     try {
       const info=await overview()
       healthSamples.push({at:new Date().toISOString(),archived:info.archived,searchable:info.search.total,pending:info.pending_jobs,lag:info.archive_lag})
-    } catch {}
+    } catch { healthSampleFailures++ }
     await sleep(2500)
   }
 }
 async function measureLatency() {
   while(sampling) {
+    let admitted=false
     try {
       const start=performance.now()
       const sample=payload(corpus[0],probeCount)
       const result=await api('/api/v1/ingest/'+probe.id,{method:'POST',body:sample,role:'INGEST'})
+      admitted=true
       probeCount++
       await waitFor(async () => (await api('/api/v1/events?size=5&source='+probe.id)).events.some(event=>event.event_id===result.event_id),12000)
       latencies.push(performance.now()-start)
-    } catch {}
+    } catch { if (!admitted) admissionFailures++ }
     await sleep(900)
   }
 }
@@ -200,9 +204,9 @@ const report={
   searchablePerSecond:rateSinceStart(lastSearch,'searchable',before.search.total),
   archiveDelta,searchDelta,drained,reconciled:drained && archiveDelta===offered.admitted && searchDelta===offered.admitted &&
     offered.uniqueCaptureIds===offered.admitted && offered.digestMismatch===0,
-  drainSeconds:(performance.now()-drainStart)/1000,latencyMs:{probes:samples.length,admittedProbes:probeCount,
+  drainSeconds:(performance.now()-drainStart)/1000,latencyMs:{admissionFailures,probes:samples.length,admittedProbes:probeCount,
     missingObservations:probeCount-samples.length,p50:quantile(samples,.5),p95:quantile(samples,.95),p99:quantile(samples,.99)},
-  healthSamples,performanceSamples,
+  healthSampleFailures,healthSamples,performanceSamples,
 }
 await mkdir(path.dirname(values.out),{recursive:true})
 await writeFile(values.out,JSON.stringify(report,null,2)+'\n')

@@ -116,6 +116,8 @@ The feature query produces one-minute windows by source and projection release. 
 
 ## Verification and benchmark
 
+[Inspect the archived run, lag chart and acceptance criteria](docs/benchmark-audit.md).
+
 ~~~sh
 cargo test --locked
 npm ci --prefix web
