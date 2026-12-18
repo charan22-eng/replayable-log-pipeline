@@ -1,0 +1,22 @@
+groups:
+  - name: pipeline
+    rules:
+      - alert: PipelineScrapeFailed
+        expr: up == 0
+        for: 1m
+        annotations:
+          summary: "Check {{ $labels.job }} reachability and API viewer credentials."
+      - alert: ArchiveUnhealthy
+        expr: ulpf_archive_healthy == 0
+        for: 2m
+        annotations:
+          summary: "Inspect broker offsets, archive storage and archive logs."
+      - alert: PersistentJobErrors
+        expr: ulpf_failing_jobs > 0
+        for: 5m
+        annotations:
+          summary: "Inspect worker retries and downstream search availability."
+      - alert: UdpDrops
+        expr: increase(ulpf_udp_dropped_total[2m]) > 0
+        annotations:
+          summary: "Inspect collector capacity and sender rate."

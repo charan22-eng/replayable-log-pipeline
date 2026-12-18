@@ -1,0 +1,188 @@
+{
+  "uid": "ulpf-health",
+  "title": "Pipeline health",
+  "schemaVersion": 39,
+  "refresh": "15s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP admissions / second",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 7,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ulpf-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(ulpf_http_admitted_total[2m])",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Syslog admissions / second",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 7,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ulpf-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(ulpf_syslog_admitted_total[2m])",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Archive lag (events)",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 7,
+        "x": 0,
+        "y": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ulpf-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "ulpf_archive_lag",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Pending jobs",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 7,
+        "x": 12,
+        "y": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ulpf-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "ulpf_pending_jobs",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Failing jobs",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 7,
+        "x": 0,
+        "y": 14
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ulpf-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "ulpf_failing_jobs",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "UDP drops / second",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 7,
+        "x": 12,
+        "y": 14
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ulpf-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(ulpf_udp_dropped_total[2m])",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Rejected frames / second",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 7,
+        "x": 0,
+        "y": 21
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ulpf-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(ulpf_syslog_frames_rejected_total[2m])",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Scrape health (1 = up)",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 7,
+        "x": 12,
+        "y": 21
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ulpf-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    }
+  ]
+}

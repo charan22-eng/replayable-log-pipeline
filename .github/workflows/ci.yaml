@@ -18,3 +18,34 @@ jobs:
       - run: cargo fmt --check
       - run: cargo test --locked
       - run: npm ci --prefix web && npm run contract --prefix web && git diff --exit-code -- web/src/contract.ts && npm run build --prefix web
+
+  monitoring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check provisioning, authenticated scrapes and dashboard queries
+        env:
+          COMPOSE_FILE: compose.yaml:deploy/monitoring.yaml
+          GRAFANA_PASSWORD: ephemeral-ci-only
+        run: |
+          set -eu
+          python scripts/setup.py
+          docker compose config -q
+          docker compose up -d --no-deps prometheus grafana
+          docker run -d --network ulpf_pipeline --network-alias api --network-alias collector \
+            --env-file <(grep '^ULPF_VIEWER_TOKEN=' .env) \
+            -v "$PWD/deploy/monitoring/fixture.py:/fixture.py:ro" python:3.12-alpine python /fixture.py
+          docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
+          url=http://127.0.0.1:3001/api
+          for attempt in {1..24}; do
+            if curl -fsS -u "admin:$GRAFANA_PASSWORD" "$url/dashboards/uid/ulpf-health" | jq -e '.dashboard.panels | length == 8' &&
+              curl -fsSG -u "admin:$GRAFANA_PASSWORD" "$url/datasources/proxy/uid/ulpf-prom/api/v1/query" \
+                --data-urlencode 'query=ulpf_archive_lag or ulpf_udp_dropped_total' |
+                jq -e '[.data.result[].value[1] | tonumber] | sort == [3,17]'; then
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose logs --tail=20 prometheus grafana
+          exit 1

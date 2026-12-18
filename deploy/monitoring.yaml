@@ -1,0 +1,30 @@
+services:
+  collector:
+    environment:
+      ULPF_COLLECTOR_METRICS: 0.0.0.0:9101
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    networks: [pipeline]
+    secrets: [viewer]
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=24h
+      - --storage.tsdb.retention.size=512MB
+  grafana:
+    image: grafana/grafana:12.1.1
+    networks: [pipeline, ingress]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set a dedicated local Grafana password}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3001}:3000"]
+    volumes:
+      - ./deploy/monitoring/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/dashboards:/var/lib/grafana/dashboards:ro
+secrets:
+  viewer:
+    environment: ULPF_VIEWER_TOKEN
