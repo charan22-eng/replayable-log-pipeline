@@ -34,6 +34,7 @@ jobs:
       - name: Audit counts and display performance separately
         if: always() && hashFiles('output/report.json') != ''
         run: |
+          set -o pipefail
           node scripts/audit.mjs output/report.json | tee output/audit.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -45,3 +46,36 @@ jobs:
           if-no-files-found: error
       - name: Check performance targets
         run: node scripts/audit.mjs output/report.json --strict
+
+  compare:
+    if: ${{ always() && !cancelled() }}
+    needs: measure
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pipeline-*
+          path: reports
+      - name: Summarize every trial even if a performance gate failed
+        shell: bash
+        run: |
+          set -euo pipefail
+          for seed in 26157 26158 26159; do
+            jq -e --argjson seed "$seed" '.sourceSeed == $seed and .workers == 4 and .offeredRate == 2000 and .durationSeconds == 900' "reports/pipeline-$seed/report.json"
+          done
+          node scripts/compare-runs.mjs --compact reports/pipeline-*/report.json > trials.json
+          node scripts/compare-runs.mjs trials.json | tee comparison.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sustained-comparison
+          path: |
+            trials.json
+            comparison.md
+          if-no-files-found: error

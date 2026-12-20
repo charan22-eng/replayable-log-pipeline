@@ -33,3 +33,32 @@ test('legacy report preserves observed breach without inventing probe counts', (
   assert.equal(audit(r).visibility, 'fail')
   assert.match(markdown(r,audit(r)), /Missing observations \*\*unknown/)
 })
+
+import { compare, compact } from './compare-runs.mjs'
+
+const trial = {...report, run:'a', sourceSeed:1, workers:4, hotSource:false, warmupSeconds:30,
+  healthSamples:[{lag:21},{lag:4}]}
+const second = {...trial, run:'b', sourceSeed:2, completedInWindow:995, healthSamples:[]}
+
+test('rollup keeps late admissions and distinguishes absent lag samples from zero', () => {
+  const output = compare([second, trial].map(compact))
+  assert.ok(output.includes('| Peak sampled archive lag | 21 | unknown |'))
+  assert.ok(output.includes('| Completed after cutoff | 0 | 5 |'))
+  assert.ok(output.includes('| All gates | pass | not met |'))
+  assert.equal(compact(trial).healthSamples, undefined)
+})
+
+test('do not combine repeated trials or different schedules', () => {
+  for (const patch of [{workers:2},{sourceSeed:1},{run:'a'},{durationSeconds:20},
+                       {warmupSeconds:1},{offeredRate:999},{hotSource:true}]) {
+    assert.throws(() => compare([trial, {...second, ...patch}]))
+  }
+})
+
+test('reject inconsistent generator diagnostics', () => {
+  const injector = { saturated:0, missedDeadline:0, admissionMs:{ samples:1000 } }
+  assert.equal(audit({...report,injector}).integrity, 'pass')
+  for (const patch of [{saturated:2}, {missedDeadline:-1}, {admissionMs:{samples:999}}]) {
+    assert.equal(audit({...report,injector:{...injector,...patch}}).integrity, 'fail')
+  }
+})

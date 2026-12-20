@@ -24,6 +24,12 @@ export function audit(r, { minRate = r.offeredRate, maxP95 = 5000 } = {}) {
   require(r.digestMismatch === 0, 'Sampled digest mismatch')
   require(r.archiveDelta === r.admitted, 'Archive count mismatch')
   require(r.searchDelta === r.admitted, 'Search count mismatch')
+  if (r.injector != null) {
+    const {saturated, missedDeadline, admissionMs} = r.injector
+    require(count(saturated) && count(missedDeadline) && saturated + missedDeadline === r.injectorOverload,
+      'Skipped slot counters disagree')
+    require(admissionMs?.samples === r.admitted, 'Admission sample count mismatch')
+  }
   const latency = r.latencyMs ?? {}
   const { probes, admittedProbes, missingObservations, admissionFailures, p50, p95, p99 } = latency
   const percentiles = count(probes) && probes > 0 && [p50,p95,p99].every(valid) && p50 <= p95 && p95 <= p99
