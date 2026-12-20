@@ -62,3 +62,18 @@ test('reject inconsistent generator diagnostics', () => {
     assert.equal(audit({...report,injector:{...injector,...patch}}).integrity, 'fail')
   }
 })
+
+import { capacity } from './capacity.mjs'
+
+test('capacity objective remains separate from exact offered load', () => {
+  const sample = {...report, durationSeconds:900, workers:4, warmupSeconds:30, hotSource:false,
+    offeredRate:2050, offered:1845000, admitted:1845000, completedInWindow:1800000,
+    uniqueCaptureIds:1845000, archiveDelta:1845000, searchDelta:1845000,
+    injector:{concurrency:1024, saturated:0, missedDeadline:0, admissionMs:{samples:1845000}}}
+  assert.equal(audit(sample).accepted, false)
+  assert.equal(capacity(sample).accepted, true)
+  assert.equal(capacity({...sample,completedInWindow:1799999}).accepted, false)
+  assert.equal(capacity({...sample,latencyMs:{...sample.latencyMs,p95:5100}}).accepted, false)
+  assert.equal(capacity({...sample,archiveDelta:1844999}).accepted, false)
+  assert.throws(() => capacity({...sample,workers:2}))
+})

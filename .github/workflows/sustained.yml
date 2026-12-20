@@ -1,8 +1,18 @@
 name: Sustained pipeline measurements
 on:
   workflow_dispatch:
+    inputs:
+      workload:
+        description: Test the original schedule or offer 2.5% extra load for a capacity measurement
+        required: true
+        type: choice
+        default: original
+        options: [original, capacity]
 permissions:
   contents: read
+env:
+  OFFERED: ${{ inputs.workload == 'capacity' && '2050' || '2000' }}
+  INFLIGHT: ${{ inputs.workload == 'capacity' && '1024' || '256' }}
 jobs:
   measure:
     runs-on: ubuntu-latest
@@ -29,7 +39,7 @@ jobs:
           docker compose up -d --no-build --scale worker=4
       - name: Measure 15 minutes after warmup
         run: |
-          node scripts/benchmark.mjs --workers 4 --seconds 900 --warmup 30 --rate 2000 \
+          node scripts/benchmark.mjs --workers 4 --seconds 900 --warmup 30 --rate "$OFFERED" --concurrency "$INFLIGHT" \
             --seed ${{ matrix.seed }} --out output/report.json
       - name: Audit counts and display performance separately
         if: always() && hashFiles('output/report.json') != ''
@@ -44,8 +54,12 @@ jobs:
             output/report.json
             output/audit.md
           if-no-files-found: error
-      - name: Check performance targets
+      - name: Require the original schedule to pass strict checks
+        if: inputs.workload == 'original'
         run: node scripts/audit.mjs output/report.json --strict
+      - name: Check 2000 completions per second under extra offered load
+        if: inputs.workload == 'capacity'
+        run: node scripts/capacity.mjs output/report.json >> "$GITHUB_STEP_SUMMARY"
 
   compare:
     if: ${{ always() && !cancelled() }}
@@ -68,7 +82,7 @@ jobs:
         run: |
           set -euo pipefail
           for seed in 26157 26158 26159; do
-            jq -e --argjson seed "$seed" '.sourceSeed == $seed and .workers == 4 and .offeredRate == 2000 and .durationSeconds == 900' "reports/pipeline-$seed/report.json"
+            jq -e --argjson seed "$seed" --argjson rate "$OFFERED" --argjson cap "$INFLIGHT" '.sourceSeed == $seed and .workers == 4 and .offeredRate == $rate and .injector.concurrency == $cap and .durationSeconds == 900' "reports/pipeline-$seed/report.json"
           done
           node scripts/compare-runs.mjs --compact reports/pipeline-*/report.json > trials.json
           node scripts/compare-runs.mjs trials.json | tee comparison.md >> "$GITHUB_STEP_SUMMARY"
