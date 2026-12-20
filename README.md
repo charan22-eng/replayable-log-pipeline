@@ -45,7 +45,7 @@ Open the [operator console](http://127.0.0.1:8080). Sign in with the generated l
 3. Save the candidate and choose **Compare on archive**. Start the replay for Edge WAF. Review the quarantined and corrected projections, then publish the candidate as a named dataset.
 4. Open **Datasets** to download the reviewed OCSF NDJSON and Parquet objects.
 
-[Air-gapped installation](docs/airgap.md) · [API contract](contracts/openapi.yaml) · [Capacity and operations](docs/scaling.md) · [Original evaluation record](docs/validation.md) · [Latest evaluation release](https://github.com/charan22-eng/replayable-log-pipeline/releases/tag/v0.2.0)
+[Air-gapped installation](docs/airgap.md) · [API contract](contracts/openapi.yaml) · [Capacity and operations](docs/scaling.md) · [Original evaluation record](docs/validation.md) · [Latest source release](https://github.com/charan22-eng/replayable-log-pipeline/releases/latest) · [Offline bundle and demo (v0.2.0)](https://github.com/charan22-eng/replayable-log-pipeline/releases/tag/v0.2.0)
 
 ## What the pipeline guarantees
 
