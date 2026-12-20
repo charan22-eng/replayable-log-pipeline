@@ -77,3 +77,18 @@ test('capacity objective remains separate from exact offered load', () => {
   assert.equal(capacity({...sample,archiveDelta:1844999}).accepted, false)
   assert.throws(() => capacity({...sample,workers:2}))
 })
+
+test('published baseline keeps all three failed throughput gates and matching counts', async () => {
+  const {readFile} = await import('node:fs/promises')
+  const load = path => readFile(new URL(path, import.meta.url), 'utf8')
+  const rows = JSON.parse(await load('../docs/trials.json'))
+  assert.deepEqual(rows.map(r => r.sourceSeed), [26157,26158,26159])
+  assert.equal(rows.reduce((total,r) => total+r.admitted,0),5364532)
+  assert.ok((await load('../docs/sustained.md')).replaceAll('\r','').includes(compare(rows)))
+  for (const row of rows) {
+    const result = audit(row)
+    assert.equal(result.integrity, 'pass')
+    assert.equal(result.throughput, 'fail')
+    assert.equal(result.visibility, 'pass')
+  }
+})

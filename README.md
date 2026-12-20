@@ -118,7 +118,7 @@ The feature query produces one-minute windows by source and projection release. 
 
 [Open the Prometheus and Grafana setup guide](docs/monitoring.md) for live admission rates, archive lag, worker errors and collector drops.
 
-[Inspect the archived run, lag chart and acceptance criteria](docs/benchmark-audit.md).
+[Three independent runner trials](docs/sustained.md) · [Earlier run, lag chart and acceptance criteria](docs/benchmark-audit.md).
 
 ### Diagnosing generator pressure
 
