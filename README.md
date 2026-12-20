@@ -24,7 +24,7 @@ flowchart LR
 
 **Why preserve the original bytes?** A normalized record can discard the very field an analyst later needs. Keeping the original costs storage, but it lets an analyst replay a parser fix without asking the source to resend a single event.
 
-In the [15-minute benchmark](#verification-and-benchmark), four workers admitted **1,923 events/s**. All **1,730,929** admitted events reached both the archive and the search index after the queues drained. Search visibility at p95 was **5.18 seconds**, just above the five-second target. [Read the recovery tests](docs/validation.md).
+Across [three 15-minute capacity trials](docs/sustained.md#capacity-under-extra-offered-load), four workers sustained **2,049.91 to 2,049.98 admissions/s** with **2.51 to 2.55 seconds** p95 search visibility. Archive and search counts each matched all **5,534,958** admissions after drain. The service met the 2,000/s objective in every trial. The generator missed 42 scheduled slots in total, and 87 requests finished after cutoff. [Read the recovery tests](docs/validation.md).
 
 ## Run the demo
 
@@ -118,7 +118,7 @@ The feature query produces one-minute windows by source and projection release. 
 
 [Open the Prometheus and Grafana setup guide](docs/monitoring.md) for live admission rates, archive lag, worker errors and collector drops.
 
-[Three independent runner trials](docs/sustained.md) · [Earlier run, lag chart and acceptance criteria](docs/benchmark-audit.md).
+[Six runner trials and both performance criteria](docs/sustained.md) · [Earlier run, lag chart and acceptance criteria](docs/benchmark-audit.md).
 
 ### Diagnosing generator pressure
 
@@ -155,7 +155,7 @@ The recorded v0.1.0 measurements use a Windows i5-13420H host with 12 logical CP
 | 35 seconds | 2 | 2,000 | 1,999.4 | 7.24 s | 69,994 |
 | 15 minutes | 4 | 2,000 | 1,923.2 | 5.18 s | 1,730,929 |
 
-The 15-minute run recorded zero failed admission requests and 69,071 generator slots that never sent a request. Archive and OpenSearch totals matched after drain. A sample of 209 successful probes measured search visibility. The run fell short of the 2,000 admissions/s and five-second p95 targets. The larger 3-billion-events/day figure is a reference sizing model. [Sustained benchmark data](https://github.com/charan22-eng/replayable-log-pipeline/releases/download/v0.1.0/benchmark-15min.json) · [Worker and source-skew qualification](https://github.com/charan22-eng/replayable-log-pipeline/releases/download/v0.1.0/benchmark-matrix.json)
+The earlier single 15-minute run recorded zero failed admission requests and 69,071 generator slots that never sent a request. Archive and OpenSearch totals matched after drain. A sample of 209 successful probes measured search visibility. The run fell short of the 2,000 admissions/s and five-second p95 targets. The larger 3-billion-events/day figure is a reference sizing model. [Sustained benchmark data](https://github.com/charan22-eng/replayable-log-pipeline/releases/download/v0.1.0/benchmark-15min.json) · [Worker and source-skew qualification](https://github.com/charan22-eng/replayable-log-pipeline/releases/download/v0.1.0/benchmark-matrix.json)
 
 ## Troubleshooting
 

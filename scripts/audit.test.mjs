@@ -92,3 +92,18 @@ test('published baseline keeps all three failed throughput gates and matching co
     assert.equal(result.visibility, 'pass')
   }
 })
+
+test('published capacity meets service objective without claiming exact schedule fidelity', async () => {
+  const {readFile} = await import('node:fs/promises')
+  const load = path => readFile(new URL(path, import.meta.url), 'utf8')
+  const rows = JSON.parse(await load('../docs/capacity.json'))
+  assert.deepEqual(rows.map(r => r.sourceSeed), [26157,26158,26159])
+  const sum = key => rows.reduce((total, row) => total + row[key], 0)
+  assert.equal(sum('admitted'), 5534958)
+  assert.equal(sum('admitted') - sum('completedInWindow'), 87)
+  assert.equal(sum('injectorOverload'), 42)
+  assert.ok(rows.every(r => capacity(r).accepted && !audit(r).accepted))
+  assert.ok((await load('../docs/sustained.md')).replaceAll('\r','').includes(compare(rows)))
+  const altered = {...rows[1], injector:{...rows[1].injector, concurrency:256}}
+  assert.throws(() => compare([rows[0], altered]), /concurrency/)
+})

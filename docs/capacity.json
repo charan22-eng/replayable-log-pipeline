@@ -1,0 +1,185 @@
+[
+  {
+    "run": "c9a6210a",
+    "started": "2026-12-20T21:35:57.310Z",
+    "sourceSeed": 26157,
+    "workers": 4,
+    "offeredRate": 2050,
+    "durationSeconds": 900,
+    "warmupSeconds": 30,
+    "hotSource": false,
+    "host": {
+      "platform": "linux",
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "logicalCpus": 4,
+      "ramBytes": 16759402496,
+      "dockerCpu": 4,
+      "dockerMemoryBytes": 16759402496
+    },
+    "offered": 1845000,
+    "admitted": 1844961,
+    "completedInWindow": 1844919,
+    "injectorOverload": 39,
+    "failed": 0,
+    "uniqueCaptureIds": 1844961,
+    "duplicateIds": 0,
+    "digestMismatch": 0,
+    "archiveDelta": 1844961,
+    "searchDelta": 1844961,
+    "drained": true,
+    "drainSeconds": 1.2145310809999936,
+    "healthSampleFailures": 0,
+    "injector": {
+      "concurrency": 1024,
+      "saturated": 0,
+      "missedDeadline": 39,
+      "peakInFlight": 881,
+      "cpuMs": 523978.61,
+      "admissionMs": {
+        "samples": 1844961,
+        "p50": 6.887,
+        "p95": 39.967,
+        "p99": 114.559
+      },
+      "eventLoopDelayMs": {
+        "samples": 82228,
+        "p50": 10.093,
+        "p95": 14.27,
+        "p99": 30.736
+      }
+    },
+    "latencyMs": {
+      "admissionFailures": 0,
+      "probes": 360,
+      "admittedProbes": 360,
+      "missingObservations": 0,
+      "p50": 1434.3,
+      "p95": 2546.1,
+      "p99": 2852.2
+    },
+    "lagSamples": 347,
+    "peakObservedLag": 2261
+  },
+  {
+    "run": "c738cfe4",
+    "started": "2026-12-20T21:35:51.206Z",
+    "sourceSeed": 26158,
+    "workers": 4,
+    "offeredRate": 2050,
+    "durationSeconds": 900,
+    "warmupSeconds": 30,
+    "hotSource": false,
+    "host": {
+      "platform": "linux",
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "logicalCpus": 4,
+      "ramBytes": 16759402496,
+      "dockerCpu": 4,
+      "dockerMemoryBytes": 16759402496
+    },
+    "offered": 1845000,
+    "admitted": 1844998,
+    "completedInWindow": 1844968,
+    "injectorOverload": 2,
+    "failed": 0,
+    "uniqueCaptureIds": 1844998,
+    "duplicateIds": 0,
+    "digestMismatch": 0,
+    "archiveDelta": 1844998,
+    "searchDelta": 1844998,
+    "drained": true,
+    "drainSeconds": 5.520586990999989,
+    "healthSampleFailures": 0,
+    "injector": {
+      "concurrency": 1024,
+      "saturated": 0,
+      "missedDeadline": 2,
+      "peakInFlight": 987,
+      "cpuMs": 530615.389,
+      "admissionMs": {
+        "samples": 1844998,
+        "p50": 6.963,
+        "p95": 39.647,
+        "p99": 107.199
+      },
+      "eventLoopDelayMs": {
+        "samples": 81885,
+        "p50": 10.101,
+        "p95": 14.615,
+        "p99": 31.965
+      }
+    },
+    "latencyMs": {
+      "admissionFailures": 0,
+      "probes": 357,
+      "admittedProbes": 357,
+      "missingObservations": 0,
+      "p50": 1442.1,
+      "p95": 2536.6,
+      "p99": 2633.9
+    },
+    "lagSamples": 347,
+    "peakObservedLag": 1748
+  },
+  {
+    "run": "b564d5fa",
+    "started": "2026-12-20T21:35:16.168Z",
+    "sourceSeed": 26159,
+    "workers": 4,
+    "offeredRate": 2050,
+    "durationSeconds": 900,
+    "warmupSeconds": 30,
+    "hotSource": false,
+    "host": {
+      "platform": "linux",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "logicalCpus": 4,
+      "ramBytes": 16759398400,
+      "dockerCpu": 4,
+      "dockerMemoryBytes": 16759398400
+    },
+    "offered": 1845000,
+    "admitted": 1844999,
+    "completedInWindow": 1844984,
+    "injectorOverload": 1,
+    "failed": 0,
+    "uniqueCaptureIds": 1844999,
+    "duplicateIds": 0,
+    "digestMismatch": 0,
+    "archiveDelta": 1844999,
+    "searchDelta": 1844999,
+    "drained": true,
+    "drainSeconds": 0.2169966719999211,
+    "healthSampleFailures": 0,
+    "injector": {
+      "concurrency": 1024,
+      "saturated": 0,
+      "missedDeadline": 1,
+      "peakInFlight": 554,
+      "cpuMs": 423227.803,
+      "admissionMs": {
+        "samples": 1844999,
+        "p50": 6.199,
+        "p95": 21.583,
+        "p99": 74.431
+      },
+      "eventLoopDelayMs": {
+        "samples": 84608,
+        "p50": 10.076,
+        "p95": 11.715,
+        "p99": 25.002
+      }
+    },
+    "latencyMs": {
+      "admissionFailures": 0,
+      "probes": 295,
+      "admittedProbes": 295,
+      "missingObservations": 0,
+      "p50": 2152.6,
+      "p95": 2514.2,
+      "p99": 2566.5
+    },
+    "lagSamples": 352,
+    "peakObservedLag": 1877
+  }
+]

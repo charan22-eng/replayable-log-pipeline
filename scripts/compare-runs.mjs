@@ -1,6 +1,7 @@
 // Roll up independent trials without pooling percentiles or discarding failed runs.
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
+import { capacity } from './capacity.mjs'
 import { audit } from './audit.mjs'
 
 const counters = [
@@ -54,9 +55,17 @@ export function compare(trials) {
   add('Probe admission failures', r => fmt(r.latencyMs?.admissionFailures))
   add('Observed visibility p95 (ms)', r => fmt(r.latencyMs?.p95,1))
   add('Reconciliation', (_, a) => a.integrity)
-  add('Throughput target', (_, a) => a.throughput)
+  const isCapacity = first.offeredRate === 2050 && first.injector?.concurrency === 1024 &&
+    first.workers === 4 && first.durationSeconds === 900 && first.warmupSeconds === 30 && !first.hotSource
+  if (rows.some(r => r.injector?.concurrency !== first.injector?.concurrency)) {
+    throw Error('Incompatible injector concurrency')
+  }
+  add(isCapacity ? 'Full offered rate (2,050/s)' : 'Throughput target', (_, a) => a.throughput)
   add('Visibility target', (_, a) => a.visibility)
-  add('All gates', (_, a) => a.accepted ? 'pass' : 'not met')
+  add(isCapacity ? 'Strict schedule gates' : 'All gates', (_, a) => a.accepted ? 'pass' : 'not met')
+  if (isCapacity) {
+    add('Service objective (2,000/s and p95 ≤ 5 s)', r => capacity(r).accepted ? 'pass' : 'not met')
+  }
   return lines.join('\n')
 }
 
