@@ -1,0 +1,47 @@
+name: Sustained pipeline measurements
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [26157, 26158, 26159]
+    env:
+      ULPF_BUILD_ID: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prepare disposable stack
+        run: |
+          python scripts/setup.py
+          sudo sysctl -w vm.max_map_count=262144
+          df -h /
+          docker compose build api
+          docker compose up -d --no-build --scale worker=4
+      - name: Measure 15 minutes after warmup
+        run: |
+          node scripts/benchmark.mjs --workers 4 --seconds 900 --warmup 30 --rate 2000 \
+            --seed ${{ matrix.seed }} --out output/report.json
+      - name: Audit counts and display performance separately
+        if: always() && hashFiles('output/report.json') != ''
+        run: |
+          node scripts/audit.mjs output/report.json | tee output/audit.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pipeline-${{ matrix.seed }}
+          path: |
+            output/report.json
+            output/audit.md
+          if-no-files-found: error
+      - name: Check performance targets
+        run: node scripts/audit.mjs output/report.json --strict
